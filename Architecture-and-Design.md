@@ -2,6 +2,52 @@
 
 Deep dive into the internal design decisions, session system, process isolation, and stop sequence. This page explains **why** the code works the way it does.
 
+## System Overview
+
+```mermaid
+flowchart TB
+    USER["User<br/>socat-manager &lt;mode&gt; [options]"] --> MAIN["main()"]
+
+    MAIN --> |"listen/batch/forward<br/>tunnel/redirect"| LAUNCH_PATH
+    MAIN --> |"status"| STATUS["mode_status()<br/><i>Read session files</i>"]
+    MAIN --> |"stop"| STOP_PATH
+
+    subgraph LAUNCH_PATH["Launch Path"]
+        direction TB
+        VALIDATE["Validate inputs<br/>validate_port, validate_hostname, ..."]
+        BUILD["Build socat command<br/>build_socat_*_cmd()"]
+        LAUNCH["launch_socat_session()<br/><i>setsid + PID-file handoff</i>"]
+        REGISTER["session_register()<br/><i>Write .session file</i>"]
+        VALIDATE --> BUILD --> LAUNCH --> REGISTER
+    end
+
+    subgraph STOP_PATH["Stop Path"]
+        direction TB
+        FIND["Find session(s)<br/>by name/port/pid/all"]
+        READ_PROTO["Read PROTOCOL<br/>from .session file"]
+        SIGNAL["Signal .stop file<br/>+ SIGTERM → SIGKILL"]
+        VERIFY["check_port_freed()<br/><i>Protocol-scoped</i>"]
+        CLEANUP["Remove session files"]
+        FIND --> READ_PROTO --> SIGNAL --> VERIFY --> CLEANUP
+    end
+
+    LAUNCH --> |"--watchdog"| WATCHDOG["Watchdog loop<br/><i>Monitor → restart<br/>with backoff</i>"]
+
+    subgraph RUNTIME["Runtime (per session)"]
+        direction LR
+        SOCAT(["socat process<br/><i>Own process group</i>"])
+        SESSION_FILE[".session file<br/><i>PID, PGID, proto, port</i>"]
+        LOGS["Log files<br/><i>Master, session,<br/>error, capture</i>"]
+    end
+
+    REGISTER --> RUNTIME
+
+    style USER fill:#4a9eff,color:#fff
+    style LAUNCH_PATH fill:#f0f7ff,stroke:#4a9eff
+    style STOP_PATH fill:#fff0f0,stroke:#e74c3c
+    style RUNTIME fill:#f0fff0,stroke:#27ae60
+```
+
 ## Design Principles
 
 1. **Every session is independently manageable** — start, stop, and inspect any session without affecting others
@@ -71,6 +117,52 @@ What happens:
 
 Under `setsid`, the target process's PID equals its PGID (it's the session leader). This means `kill -TERM -${pid}` kills the entire process group.
 
+### Launch Flow Diagram
+
+```mermaid
+sequenceDiagram
+    participant M as socat_manager.sh<br/>(parent)
+    participant S as setsid
+    participant B as bash -c
+    participant SC as socat<br/>(target process)
+    participant F as .launching file
+    participant SF as .session file
+
+    M->>M: generate_session_id() → SID
+    M->>F: Create staging file path
+    M->>S: setsid bash -c "..." &>/dev/null &
+    activate S
+    S->>B: New session + process group
+    activate B
+    Note over B: PID = PGID<br/>(session leader)
+    B->>F: echo $$ > .launching
+    Note over F: PID written<br/>before exec
+    B->>SC: exec socat ...<br/>(replaces bash, same PID)
+    deactivate B
+    activate SC
+    deactivate S
+    M->>M: disown (remove from job table)
+    loop Poll for PID file (up to 2s)
+        M->>F: Check file exists?
+    end
+    M->>F: Read PID from file
+    F-->>M: PID (= PGID)
+    M->>SF: session_register(SID, PID, PGID, ...)
+    M->>F: Remove staging file
+    M->>M: LAUNCH_SID = SID
+    Note over SC: socat runs independently<br/>in its own process group
+```
+
+### Why Each Component Matters
+
+| Component | Without It |
+|-----------|-----------|
+| `setsid` | `kill -TERM -$pgid` kills the management script too |
+| `echo $$ > pidfile` | You track the dead setsid wrapper PID |
+| `exec` | Extra bash process sitting between you and socat |
+| `&>/dev/null` | Subshell capture (`$()`) blocks waiting for FD close |
+| `disown` | Shell prints "terminated" messages, may wait on exit |
+
 ### Why `disown`?
 
 Without `disown`, the background process remains in the shell's job table. When the shell exits, it may:
@@ -96,6 +188,41 @@ Process termination on Linux is not instantaneous. The stop sequence handles:
 - Watchdog interference (step 2 — stop signal file)
 
 ### The Sequence
+
+```mermaid
+flowchart TD
+    START([stop --name / --port / --pid / --all]) --> S1
+
+    S1["1. Read PROTOCOL from .session file"] --> S2
+    S2["2. Touch .stop signal file<br/><i>Tells watchdog: do not restart</i>"] --> S3
+
+    S3["3. kill -TERM -PGID<br/><i>SIGTERM → entire process group</i>"] --> S4
+    S4["4. kill -TERM PID + pkill -TERM -P PID<br/><i>Belt and suspenders: direct + children</i>"] --> S5
+
+    S5{"5. Wait up to 5s<br/>(0.5s intervals)<br/>Process dead?"}
+    S5 -- "Yes" --> S8
+    S5 -- "No (still alive)" --> S6
+
+    S6["6. kill -KILL -PGID + kill -KILL PID<br/><i>SIGKILL — unblockable</i>"] --> S7
+
+    S7["7. _kill_by_port(port, proto)<br/><i>Protocol-scoped fallback:<br/>find + kill any process on port/proto</i>"] --> S8
+
+    S8{"8. check_port_freed(port, proto)<br/>Up to 3 retries, 0.5s delay"}
+    S8 -- "Port freed" --> S9
+    S8 -- "Still bound<br/>(TIME_WAIT)" --> S9
+
+    S9["9. Remove .session + .stop + .launching files<br/><i>Cleanup only after termination</i>"] --> DONE([Session stopped])
+
+    style S1 fill:#4a9eff,color:#fff
+    style S2 fill:#f5a623,color:#fff
+    style S3 fill:#e74c3c,color:#fff
+    style S4 fill:#e74c3c,color:#fff
+    style S6 fill:#c0392b,color:#fff
+    style S7 fill:#8e44ad,color:#fff
+    style S9 fill:#27ae60,color:#fff
+```
+
+**Detailed step reference:**
 
 ```
 Step 1: Read PROTOCOL from session file
@@ -139,6 +266,43 @@ The v2.2.0 cross-protocol kill bug occurred because stop-path functions didn't d
 
 The fix: every function in the stop path reads the session's `PROTOCOL` field and operates only on that protocol. `_kill_by_port(port, proto)` uses `-tln` for TCP and `-uln` for UDP. `check_port_freed(port, proto)` only verifies the specified protocol.
 
+### Dual-Stack Session Independence
+
+When `--dual-stack` is used, two completely independent sessions are created. This diagram shows how stopping TCP on port 8080 leaves UDP on 8080 untouched:
+
+```mermaid
+flowchart LR
+    subgraph CMD["socat-manager listen --port 8080 --dual-stack"]
+        direction TB
+    end
+
+    CMD --> TCP_SESSION
+    CMD --> UDP_SESSION
+
+    subgraph TCP_SESSION["TCP Session"]
+        direction TB
+        TCP_SID["SID: a1b2c3d4"]
+        TCP_FILE["listen-tcp4-8080-a1b2c3d4.session<br/>PROTOCOL=tcp4<br/>PID=1001 · PGID=1001"]
+        TCP_PROC(["socat TCP4-LISTEN:8080<br/>Process Group 1001"])
+    end
+
+    subgraph UDP_SESSION["UDP Session"]
+        direction TB
+        UDP_SID["SID: e5f67890"]
+        UDP_FILE["listen-udp4-8080-e5f67890.session<br/>PROTOCOL=udp4<br/>PID=1002 · PGID=1002"]
+        UDP_PROC(["socat UDP4-LISTEN:8080<br/>Process Group 1002"])
+    end
+
+    STOP["stop --name<br/>listen-tcp4-8080-a1b2c3d4"]
+
+    STOP -->|"Reads PROTOCOL=tcp4<br/>from session file"| TCP_SESSION
+    STOP -.-x|"Never touches<br/>UDP session"| UDP_SESSION
+
+    style TCP_SESSION fill:#e74c3c22,stroke:#e74c3c
+    style UDP_SESSION fill:#27ae6022,stroke:#27ae60
+    style STOP fill:#e74c3c,color:#fff
+```
+
 ## Watchdog Architecture
 
 ### Problem Statement
@@ -149,15 +313,28 @@ Long-running socat processes can crash due to network errors, resource exhaustio
 
 The watchdog is a background monitor loop associated with each session:
 
-```
-while true:
-    sleep backoff_interval
-    if .stop file exists → exit (deliberate stop)
-    if PID is alive → continue (healthy)
-    if PID is dead:
-        log crash detection
-        relaunch socat with same parameters
-        increase backoff (exponential, capped at 60s)
+```mermaid
+flowchart TD
+    START([Session launched<br/>with --watchdog]) --> SLEEP
+
+    SLEEP["Sleep backoff_interval<br/><i>Initial: 2s → max: 60s</i>"] --> CHECK_STOP
+
+    CHECK_STOP{".stop file<br/>exists?"}
+    CHECK_STOP -- "Yes" --> EXIT_CLEAN(["Exit watchdog<br/><i>Deliberate stop — do not restart</i>"])
+    CHECK_STOP -- "No" --> CHECK_PID
+
+    CHECK_PID{"PID alive?<br/>(kill -0)"}
+    CHECK_PID -- "Yes" --> RESET["Reset backoff to 2s"] --> SLEEP
+    CHECK_PID -- "No" --> CRASH
+
+    CRASH["Log: crash detected<br/>Relaunch socat<br/>with same parameters"] --> BACKOFF
+
+    BACKOFF["Increase backoff<br/>delay × 2<br/><i>Capped at 60s</i>"] --> SLEEP
+
+    style START fill:#4a9eff,color:#fff
+    style CRASH fill:#e74c3c,color:#fff
+    style EXIT_CLEAN fill:#27ae60,color:#fff
+    style RESET fill:#27ae60,color:#fff
 ```
 
 ### Backoff Strategy

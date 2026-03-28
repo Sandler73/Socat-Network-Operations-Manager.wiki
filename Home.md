@@ -4,7 +4,7 @@ Welcome to the **Socat Network Operations Manager** wiki — the comprehensive d
 
 ## What Is This?
 
-A production-grade bash utility that wraps [socat](http://www.dest-unreach.org/socat/) into a full session-managed network operations platform. Seven operational modes, process group isolation, protocol-scoped lifecycle management, traffic capture, watchdog auto-restart, and a 187-test CI suite verified across 8 Linux distributions.
+A production-grade bash utility that wraps [socat](http://www.dest-unreach.org/socat/) into a full session-managed network operations platform. Seven operational modes, process group isolation, protocol-scoped lifecycle management, traffic capture, watchdog auto-restart, and a 220-test CI suite verified across 8 Linux distributions.
 
 ## Quick Navigation
 
@@ -25,6 +25,7 @@ A production-grade bash utility that wraps [socat](http://www.dest-unreach.org/s
 
 ## Key Features
 
+- **Interactive menu** — run with no arguments for a guided, menu-driven interface with input validation and cancel support at every prompt
 - **7 operational modes** — listen, batch, forward, tunnel (TLS), redirect, status, stop
 - **Session management** — 8-character hex session IDs, `.session` metadata files, process group isolation via `setsid`
 - **Protocol-scoped operations** — TCP and UDP treated as independent resources; stopping one never kills the other

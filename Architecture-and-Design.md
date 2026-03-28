@@ -105,7 +105,6 @@ The critical challenge: launching a process under `setsid` and capturing its rea
 pid_file="${SESSION_DIR}/${sid}.launching"
 inner_script="echo \$\$ > '${pid_file}'; exec ${socat_cmd}"
 setsid bash -c "${inner_script}" &>/dev/null &
-disown
 ```
 
 What happens:
@@ -114,6 +113,7 @@ What happens:
 3. `echo $$` writes bash's PID to the staging file
 4. `exec socat ...` replaces bash with socat, keeping the same PID
 5. The parent reads the PID from the staging file
+6. Under `setsid`, the process is fully detached — no `disown` needed since it's already in a separate session
 
 Under `setsid`, the target process's PID equals its PGID (it's the session leader). This means `kill -TERM -${pid}` kills the entire process group.
 
@@ -141,14 +141,16 @@ sequenceDiagram
     deactivate B
     activate SC
     deactivate S
-    M->>M: disown (remove from job table)
     loop Poll for PID file (up to 2s)
         M->>F: Check file exists?
     end
     M->>F: Read PID from file
     F-->>M: PID (= PGID)
-    M->>SF: session_register(SID, PID, PGID, ...)
     M->>F: Remove staging file
+    M->>M: sleep 0.3s (stability check)
+    M->>SC: kill -0 PID (verify alive)
+    SC-->>M: Process alive ✓
+    M->>SF: session_register(SID, PID, PGID, ...)
     M->>M: LAUNCH_SID = SID
     Note over SC: socat runs independently<br/>in its own process group
 ```
@@ -161,16 +163,19 @@ sequenceDiagram
 | `echo $$ > pidfile` | You track the dead setsid wrapper PID |
 | `exec` | Extra bash process sitting between you and socat |
 | `&>/dev/null` | Subshell capture (`$()`) blocks waiting for FD close |
-| `disown` | Shell prints "terminated" messages, may wait on exit |
+| `sleep 0.3` + `kill -0` | Silently register a session that died on startup |
 
-### Why `disown`?
+> **Note:** `disown` is not used because `setsid` already creates a new session, fully detaching the child. The process is not in the parent shell's job table in any meaningful way since `setsid` moved it to a new session.
 
-Without `disown`, the background process remains in the shell's job table. When the shell exits, it may:
-- Print "terminated" messages
-- Wait for the job to finish
-- Send SIGHUP to the job
+### Why `setsid` Eliminates the Need for `disown`
 
-`disown` removes the process from the job table entirely.
+`setsid` creates an entirely new session and process group. The child process is no longer part of the parent's session, so:
+- The parent shell doesn't track it in its job table
+- The parent's exit doesn't send SIGHUP to the child
+- No "terminated" messages appear on the parent's terminal
+- `wait` in the parent never blocks on the child
+
+This is stronger isolation than `disown`, which only removes a process from the job table while keeping it in the same session.
 
 ### Why `&>/dev/null`?
 
@@ -315,53 +320,61 @@ The watchdog is a background monitor loop associated with each session:
 
 ```mermaid
 flowchart TD
-    START([Session launched<br/>with --watchdog]) --> SLEEP
+    START([Session launched<br/>with --watchdog]) --> LAUNCH
 
-    SLEEP["Sleep backoff_interval<br/><i>Initial: 2s → max: 60s</i>"] --> CHECK_STOP
+    LAUNCH["Launch socat process<br/><i>eval cmd &</i>"] --> WAIT
+
+    WAIT["wait $pid<br/><i>Block until process exits</i>"] --> CHECK_STOP
 
     CHECK_STOP{".stop file<br/>exists?"}
     CHECK_STOP -- "Yes" --> EXIT_CLEAN(["Exit watchdog<br/><i>Deliberate stop — do not restart</i>"])
-    CHECK_STOP -- "No" --> CHECK_PID
+    CHECK_STOP -- "No" --> CHECK_MAX
 
-    CHECK_PID{"PID alive?<br/>(kill -0)"}
-    CHECK_PID -- "Yes" --> RESET["Reset backoff to 2s"] --> SLEEP
-    CHECK_PID -- "No" --> CRASH
+    CHECK_MAX{"restart_count ><br/>max_restarts?"}
+    CHECK_MAX -- "Yes" --> EXIT_MAX(["Exit watchdog<br/><i>Max restarts exceeded</i>"])
+    CHECK_MAX -- "No" --> BACKOFF
 
-    CRASH["Log: crash detected<br/>Relaunch socat<br/>with same parameters"] --> BACKOFF
-
-    BACKOFF["Increase backoff<br/>delay × 2<br/><i>Capped at 60s</i>"] --> SLEEP
+    BACKOFF["Sleep backoff interval<br/><i>1s → 2s → 4s → ... → 60s cap</i>"] --> LAUNCH
 
     style START fill:#4a9eff,color:#fff
-    style CRASH fill:#e74c3c,color:#fff
+    style WAIT fill:#f5a623,color:#fff
+    style LAUNCH fill:#4a9eff,color:#fff
+    style BACKOFF fill:#8e44ad,color:#fff
     style EXIT_CLEAN fill:#27ae60,color:#fff
-    style RESET fill:#27ae60,color:#fff
+    style EXIT_MAX fill:#e74c3c,color:#fff
 ```
+
+> **Key design point:** The watchdog uses `wait $pid` (blocking) rather than a polling loop with `kill -0`. This means the watchdog consumes zero CPU while the session is healthy — it only wakes up when the process actually exits.
 
 ### Backoff Strategy
 
-| Restart | Delay |
-|---------|-------|
-| 1st | 2s |
-| 2nd | 4s |
-| 3rd | 8s |
-| 4th | 16s |
-| 5th | 32s |
-| 6th+ | 60s (capped) |
+| Restart | Delay | Backoff Value |
+|---------|-------|---------------|
+| 1st | 1s | `backoff=1` (initial) |
+| 2nd | 2s | `backoff *= 2` |
+| 3rd | 4s | `backoff *= 2` |
+| 4th | 8s | `backoff *= 2` |
+| 5th | 16s | `backoff *= 2` |
+| 6th | 32s | `backoff *= 2` |
+| 7th+ | 60s | capped at 60 |
+
+Maximum restarts before the watchdog gives up: `DEFAULT_WATCHDOG_MAX_RESTARTS` (default: 10).
 
 ### Stop Coordination
 
 The `.stop` signal file is the coordination mechanism between the stop command and the watchdog. Without it:
 1. User runs `socat-manager stop --name session-x`
 2. Stop kills the socat process
-3. Watchdog detects the dead PID
-4. Watchdog restarts socat
-5. User sees the session come back to life
+3. `wait $pid` in the watchdog loop returns (process exited)
+4. Watchdog sees no `.stop` file → interprets as a crash
+5. Watchdog restarts socat
+6. User sees the session come back to life
 
 With the `.stop` file:
 1. Stop touches `sessions/${sid}.stop`
 2. Stop kills the socat process
-3. Watchdog detects the dead PID
-4. Watchdog checks for `.stop` file → found → exit watchdog loop
+3. `wait $pid` in the watchdog loop returns (process exited)
+4. Watchdog checks for `.stop` file → found → exits loop
 5. Session stays dead as intended
 
 ## Script Structure

@@ -68,12 +68,19 @@
 
 ## Implemented Security Controls
 
-1. **Input validation** on all user-supplied data at the entry boundary
+1. **Input validation** on all user-supplied data at the entry boundary:
+   - `validate_socat_opts()` — whitelist for `--socat-opts` (`[a-zA-Z0-9=,.:/_-]`)
+   - `validate_session_name()` — whitelist for `--name` (`[a-zA-Z0-9._-]`, max 64 chars)
+   - `stop --pid` validated as numeric-only before use
 2. **Restrictive file permissions** (700 on directories, 600 on session files and keys)
 3. **No privilege escalation** — the script never calls `sudo` internally
 4. **Process group isolation** — sessions cannot interfere with each other
 5. **Signal file coordination** — prevents watchdog from overriding intentional stops
 6. **ShellCheck compliance** — static analysis on every commit via CI
+7. **Zero `eval` calls** — all command execution uses `bash -c` or direct invocation
+8. **Session concurrency control** — advisory file locking via `flock` on session directory
+9. **Resource exhaustion protection** — `MAX_SESSIONS=256` limit enforced at launch
+10. **Capture log protection** — traffic capture files created with `chmod 600`
 
 ## Known Limitations
 

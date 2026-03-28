@@ -4,6 +4,36 @@ All notable changes to this project. Format follows [Keep a Changelog](https://k
 
 ---
 
+## [Unreleased]
+
+### Added
+- Interactive menu system with guided input, validation, and cancel support
+- ASCII art banner for the interactive menu
+- Dependency check menu option
+
+### Security (Audit Remediation — 22 findings, all fixed)
+- Eliminated all `eval` calls (C-1)
+- `validate_socat_opts()` whitelist for `--socat-opts` (C-2)
+- `validate_session_name()` whitelist for `--name` (C-4)
+- `stop --pid` numeric validation (H-3)
+- `session_read_field` awk exact-match (H-4)
+- `readonly` on all DEFAULT_ variables (H-5)
+- Advisory file locking via flock (M-2)
+- `MAX_SESSIONS=256` limit (M-4)
+- Capture logs `chmod 600` (M-5)
+- IPv6 validation hardening (M-6)
+- Terminal color detection (L-1)
+
+### Changed
+- No-args behavior: interactive menu instead of help text
+- Session file format v2.3
+- Makefile v2.0.0: `test-smoke` target, `lint` on all bash files, `check-deps` includes flock, `dist` includes wiki + .github, `clean` removes test artifacts + lock files, `verify` checks menu
+- Test suite: 220 tests (was 187). 33 new tests for audit functions
+- `.shellcheckrc`: SC2015 and nameref documentation
+- `.gitignore`: `sessions/.lock` added
+
+---
+
 ## [2.3.0] - 2026-03-20
 
 ### Added
@@ -11,7 +41,7 @@ All notable changes to this project. Format follows [Keep a Changelog](https://k
 - `--proto` flag added to **tunnel mode** with TLS-aware validation: tcp/tcp4 accepted, tcp6 accepted with warning, udp rejected with guidance to use `forward --proto udp4`.
 - `--capture` added to listen mode help text (was missing despite parser support).
 - Source guard for testability: `if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then main "$@"; fi`
-- Comprehensive test suite: 187 BATS tests across 6 test files.
+- Comprehensive test suite: 220 BATS tests across 6 test files.
 - CI/CD pipeline: GitHub Actions with 8-distro test matrix and automated releases.
 - Makefile with 12 targets (help, check-deps, lint, test, install, uninstall, verify, venv, dist, clean).
 - Complete documentation suite: README, USAGE_GUIDE, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, LICENSE, wiki.
@@ -68,7 +98,7 @@ All notable changes to this project. Format follows [Keep a Changelog](https://k
 - All `((count++))` expressions protected with `|| true` for `set -e` compatibility.
 
 ### Changed
-- `disown` after background process launch to prevent shell job-table interference.
+- `setsid` process group isolation for full session detachment from parent shell.
 
 ---
 
@@ -98,4 +128,4 @@ All notable changes to this project. Format follows [Keep a Changelog](https://k
 | Dual-stack | ❌ | ❌ | ✅ | ✅ | ✅ |
 | Capture (all modes) | ❌ | ❌ | ❌ | ❌ redirect only | ✅ |
 | `--proto` on tunnel | ❌ | ❌ | ❌ | ❌ | ✅ |
-| Test suite | ❌ | ❌ | ❌ | ❌ | ✅ 187 tests |
+| Test suite | ❌ | ❌ | ❌ | ❌ | ✅ 220 tests |

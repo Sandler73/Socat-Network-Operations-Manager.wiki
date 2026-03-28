@@ -65,6 +65,22 @@ validate_protocol <proto>
 # Output: normalized string (tcp → tcp4, udp → udp4)
 ```
 
+### validate_socat_opts
+
+```bash
+validate_socat_opts <opts>
+# Whitelist: [a-zA-Z0-9=,.:/_-]
+# Returns: 0 if safe, 1 if contains forbidden characters
+```
+
+### validate_session_name
+
+```bash
+validate_session_name <name>
+# Whitelist: [a-zA-Z0-9._-], max 64 characters
+# Returns: 0 if valid, 1 if invalid
+```
+
 ### validate_file_path
 
 ```bash
@@ -315,6 +331,33 @@ To add a new operational mode:
 - **Error handling:** `((count++)) || true` under `set -e`
 - **No `$()` for launch functions:** Use global variables for functions that spawn background processes
 - **ShellCheck clean:** No warnings at `--severity=warning`
+
+---
+
+## Interactive Menu System
+
+The menu system is implemented as a set of `_menu_*` functions that collect
+and validate input, then call `main()` with the constructed argument array.
+
+### Key Functions
+
+| Function | Purpose |
+|----------|--------|
+| `interactive_menu` | Root menu loop — displays options, dispatches to submenus |
+| `_menu_listen`, `_menu_batch`, etc. | Per-mode submenus with guided input |
+| `_menu_prompt` | Core input function — returns user input or `_MENU_CANCEL` on `q`/`quit`/`cancel`/`back` |
+| `_menu_prompt_port` | Port input with validation loop |
+| `_menu_prompt_host` | Hostname input with validation loop |
+| `_menu_prompt_protocol` | Protocol selection menu |
+| `_menu_prompt_yn` | Yes/no prompt with default |
+| `_menu_collect_common_flags` | Collects protocol, dual-stack, capture, watchdog, name for any mode |
+| `_menu_check_deps` | Dependency checker with version detection |
+
+### Cancel Convention
+
+All `_menu_prompt*` functions return exit code 2 on cancel. Submenus
+catch code 2 and call `_menu_cancelled` to display feedback and return
+to the root menu.
 
 ---
 

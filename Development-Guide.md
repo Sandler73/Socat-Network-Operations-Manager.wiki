@@ -38,7 +38,7 @@ make check-deps
 make test
 ```
 
-You should see "✓ All tests passed" with 187 tests.
+You should see "✓ All tests passed" with 220 tests.
 
 ## Running Tests
 
@@ -48,7 +48,7 @@ You should see "✓ All tests passed" with 187 tests.
 make test
 ```
 
-Runs ShellCheck lint, then unit tests, then integration tests. All 187 tests must pass.
+Runs ShellCheck lint, then unit tests, then integration tests. All 220 tests must pass.
 
 ### Individual Groups
 
@@ -133,21 +133,22 @@ Every push triggers the [test.yml](https://github.com/Sandler73/Socat-Network-Op
 2. **BATS** on Ubuntu 22.04 (bash 5.1), Ubuntu 24.04 (bash 5.2), Ubuntu 24.04 (bash 4.4 compiled)
 3. **BATS** on Docker containers: Debian 12, Kali Rolling, Rocky Linux 9, AlmaLinux 9, Arch Linux
 
-Total: 8 test environments, 187 tests each = 1,496 test executions per push.
+Total: 8 test environments, 220 tests each = 1,760 test executions per push.
 
 ## Makefile Targets
 
 ```bash
 make help             # Show all targets
-make check-deps       # Verify prerequisites
-make lint             # ShellCheck
+make check-deps       # Verify prerequisites (including flock)
+make lint             # ShellCheck on all bash files (script, bin, stubs, helpers)
 make test             # Full suite (lint + unit + integration)
 make test-unit        # Unit only
 make test-integration # Integration only
+make test-smoke       # Quick smoke test (menu, help, version, status — no BATS)
 make install          # System-wide install
 make uninstall        # Remove installation
-make verify           # Post-install verification
+make verify           # Post-install verification (includes menu check)
 make venv             # Create virtual environment
-make dist             # Build release tarballs + checksums
-make clean            # Remove build artifacts
+make dist             # Build release tarballs + checksums (includes wiki, .github)
+make clean            # Remove build artifacts, test temps, lock files
 ```

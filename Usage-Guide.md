@@ -4,6 +4,7 @@ Complete reference for all operational modes, flags, installation methods, and f
 
 ## Table of Contents
 
+- [Interactive Menu](#interactive-menu)
 - [Installation Methods](#installation-methods)
 - [Listen Mode](#listen-mode)
 - [Batch Mode](#batch-mode)
@@ -18,6 +19,27 @@ Complete reference for all operational modes, flags, installation methods, and f
 - [Watchdog Auto-Restart](#watchdog-auto-restart)
 - [Session Lifecycle](#session-lifecycle)
 - [Log Management](#log-management)
+
+---
+
+## Interactive Menu
+
+Running the script with no arguments launches a full-featured interactive menu:
+
+```bash
+socat-manager
+# or explicitly:
+socat-manager menu
+```
+
+The menu provides guided input collection for all operational modes with:
+
+- **Validated input at every prompt** — ports, hostnames, protocols, session names, and socat options are validated before acceptance
+- **Cancel support** — type `q`, `quit`, `cancel`, or `back` at any prompt to abort and return to the main menu
+- **Confirmation before execution** — every mode shows the constructed CLI command and asks for confirmation before running
+- **Dependency check** — option 8 verifies all required and recommended system dependencies
+
+All CLI functionality remains fully available for scripted/automated use.
 
 ---
 

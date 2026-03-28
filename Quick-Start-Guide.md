@@ -52,6 +52,18 @@ cd socat-manager-v2.3.0
 sudo make install
 ```
 
+## Interactive Menu
+
+Run with no arguments to launch the interactive menu:
+
+```bash
+socat-manager
+# or
+socat-manager menu
+```
+
+The menu provides guided input for every mode with validation and cancel support (type `q` at any prompt to return to the main menu).
+
 ## Your First Session
 
 ### Start a TCP Listener

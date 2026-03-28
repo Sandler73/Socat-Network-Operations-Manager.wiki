@@ -14,13 +14,14 @@ Contributions are welcome. This page covers everything you need to submit change
 Before submitting a pull request:
 
 - [ ] `make lint` passes (ShellCheck, no warnings)
-- [ ] `make test` passes (all 187 BATS tests)
+- [ ] `make test` passes (all 220 BATS tests)
 - [ ] No existing tests broken
 - [ ] No existing functionality removed or degraded
 - [ ] New CLI flags added to parser, builder, help, README, USAGE_GUIDE, CHANGELOG, and tests
 - [ ] Function documentation headers present (Description, Parameters, Returns)
 - [ ] Inline comments explain non-obvious logic
 - [ ] CHANGELOG.md updated under `[Unreleased]`
+- [ ] Interactive menu updated if adding new modes or flags
 
 ## Workflow
 
@@ -39,7 +40,7 @@ Follow the coding standards in the [[Developer Guide]].
 ### 3. Test
 
 ```bash
-make test    # Must pass — all 187 tests
+make test    # Must pass — all 220 tests
 ```
 
 ### 4. Commit

@@ -127,18 +127,21 @@ All directories are created automatically on first run, relative to SCRIPT_DIR (
 
 ## Internal Constants
 
-These are defined as `readonly` at the top of the script and are not user-configurable via CLI flags:
+These are defined as `readonly` or local defaults at the top of the script. They are not user-configurable via CLI flags:
 
-| Constant | Value | Purpose |
-|----------|-------|---------|
-| `SCRIPT_VERSION` | 2.3.0 | Version string reported by `--version` |
-| `STOP_GRACE_SECONDS` | 5 | Seconds to wait between SIGTERM and SIGKILL |
-| `STOP_VERIFY_RETRIES` | 3 | Retries for port-freed verification |
-| `STOP_VERIFY_INTERVAL` | 0.5 | Seconds between port-freed retries |
-| `WATCHDOG_INITIAL_DELAY` | 2 | Initial watchdog restart delay (seconds) |
-| `WATCHDOG_MAX_DELAY` | 60 | Maximum backoff delay (seconds) |
-| `WATCHDOG_BACKOFF_FACTOR` | 2 | Backoff multiplier |
-| `MAX_SESSION_ID_ATTEMPTS` | 10 | Retries for session ID collision |
+| Constant | Value | Scope | Purpose |
+|----------|-------|-------|---------|
+| `SCRIPT_VERSION` | 2.3.0 | `readonly` | Version string reported by `--version` |
+| `STOP_GRACE_SECONDS` | 5 | `readonly` | Seconds to wait between SIGTERM and SIGKILL |
+| `STOP_VERIFY_RETRIES` | 5 | `readonly` | Default retries for port-freed verification (`_stop_session` passes 3) |
+| `STOP_VERIFY_INTERVAL` | 0.5 | `readonly` | Seconds between port-freed retries |
+| `PID_FILE_WAIT_ITERS` | 20 | `readonly` | Max iterations waiting for PID file (× 0.1s = 2s timeout) |
+| `DEFAULT_WATCHDOG_INTERVAL` | 5 | variable | Seconds between watchdog health checks |
+| `DEFAULT_WATCHDOG_MAX_RESTARTS` | 10 | variable | Max auto-restarts before watchdog gives up |
+| Watchdog backoff | 1 (initial) | local | Exponential: 1, 2, 4, 8, 16, 32, 60s (capped) |
+| Session ID max attempts | 10 | local | Max collision retries for session ID generation |
+| `MAX_SESSIONS` | 256 | `readonly` | Maximum concurrent sessions (prevents resource exhaustion) |
+| `SESSION_LOCK` | `sessions/.lock` | `readonly` | Advisory lock file path for concurrent access protection |
 
 ## Session File Format
 

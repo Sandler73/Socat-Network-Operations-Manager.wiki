@@ -16,6 +16,18 @@ You can. This tool adds value when you need to:
 - Run dual-stack (TCP + UDP) on the same port
 - Track session metadata (who started what, when, on which port)
 
+### How do I launch the interactive menu?
+
+Run with no arguments:
+
+```bash
+socat-manager
+# or explicitly:
+socat-manager menu
+```
+
+The menu provides guided input for all modes. Type `q` at any prompt to cancel and return to the main menu. All CLI commands still work for scripted use.
+
 ### Does this require root?
 
 Only for binding to privileged ports (below 1024). All other operations work as a regular user.
@@ -104,7 +116,7 @@ Without these flags, tunnel mode auto-generates self-signed certificates.
 
 Without `--watchdog`: the session dies, the session file becomes stale. Use `socat-manager status --cleanup` to clean up.
 
-With `--watchdog`: the watchdog detects the crash and restarts socat automatically with exponential backoff (2s, 4s, 8s, ... up to 60s).
+With `--watchdog`: the watchdog detects the crash and restarts socat automatically with exponential backoff (1s, 2s, 4s, 8s, ... up to 60s, max 10 restarts).
 
 ### Can I forward UDP traffic?
 

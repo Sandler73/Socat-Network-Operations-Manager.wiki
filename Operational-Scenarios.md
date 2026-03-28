@@ -184,10 +184,10 @@ socat-manager forward --lport 8080 --rhost backend.cluster --rport 80 \
 socat-manager status --detail
 
 # The watchdog uses exponential backoff:
-#   1st restart: 2s delay
-#   2nd restart: 4s
-#   3rd restart: 8s
-#   ... up to 60s max
+#   1st restart: 1s delay
+#   2nd restart: 2s
+#   3rd restart: 4s
+#   ... up to 60s max (10 restarts max)
 ```
 
 **Combine with batch for multiple resilient relays:**

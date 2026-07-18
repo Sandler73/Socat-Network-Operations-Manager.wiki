@@ -69,18 +69,21 @@
 ## Implemented Security Controls
 
 1. **Input validation** on all user-supplied data at the entry boundary:
-   - `validate_socat_opts()` - whitelist for `--socat-opts` (`[a-zA-Z0-9=,.:/_-]`)
+   - `validate_socat_opts()` - two passes for `--socat-opts`: a character whitelist (`[a-zA-Z0-9=,.:/_-]`) and a keyword allowlist that permits only known socat options and rejects everything else, including `exec`, `system`, and `shell`
    - `validate_session_name()` - whitelist for `--name` (`[a-zA-Z0-9._-]`, max 64 chars)
+   - `validate_source_range()` - CIDR validation and host-bit masking for `--allow`; `validate_tcpwrap_name()` for `--tcpwrap`
    - `stop --pid` validated as numeric-only before use
 2. **Restrictive file permissions** (700 on directories, 600 on session files and keys)
 3. **No privilege escalation** - the script never calls `sudo` internally
 4. **Process group isolation** - sessions cannot interfere with each other
 5. **Signal file coordination** - prevents watchdog from overriding intentional stops
 6. **ShellCheck compliance** - static analysis on every commit via CI
-7. **Zero `eval` calls** - all command execution uses `bash -c` or direct invocation
-8. **Session concurrency control** - advisory file locking via `flock` on session directory
-9. **Resource exhaustion protection** - `MAX_SESSIONS=256` limit enforced at launch
-10. **Capture log protection** - traffic capture files created with `chmod 600`
+7. **Zero `eval` and no shell re-parsing at launch** - the socat command is tokenized once into an argument array (`read -ra`) and executed argv-based through a fixed launcher (`exec "$@"`) with `argv[0]` pinned to `socat`. The command is never passed back through a shell, so a validated option value cannot be re-interpreted as shell syntax
+8. **Source-based access control** - optional `--allow <CIDR>` restricts listeners to a source network, and `--tcpwrap <name>` engages libwrap; both are validated before launch
+9. **Session concurrency control** - advisory file locking via `flock` on the session directory
+10. **Resource exhaustion protection** - `MAX_SESSIONS=256` limit enforced at launch
+11. **Capture log protection** - traffic capture files created with `chmod 600`
+12. **Optional audit trail** - when `sqlite3` is present, lifecycle events are recorded with SQL-escaped values and optional remote-host redaction
 
 ## Known Limitations
 

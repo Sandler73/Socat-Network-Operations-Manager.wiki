@@ -102,20 +102,33 @@ The critical challenge: launching a process under `setsid` and capturing its rea
 **The solution** - PID-file handoff:
 
 ```bash
-pid_file="${SESSION_DIR}/${sid}.launching"
-inner_script="echo \$\$ > '${pid_file}'; exec ${socat_cmd}"
-setsid bash -c "${inner_script}" &>/dev/null &
+# 1. Tokenize the built command into an argv array (a field split, NOT a shell
+#    parse) and pin argv[0] to socat.
+read -ra socat_argv <<< "${socat_cmd}"
+[[ "${socat_argv[0]}" == "socat" ]] || fail
+
+# 2. A FIXED launcher script with no interpolated user data. The variable parts
+#    ride in as positional parameters ($1 = staging file, $2 = stderr target,
+#    $3.. = socat argv), and the command is exec'd argv-based via "$@".
+launcher='pf="$1"; tg="$2"; shift 2; echo $$ > "$pf"; exec "$@" >/dev/null 2>>"$tg"'
+setsid bash -c "${launcher}" socat-launcher \
+    "${pid_file}" "${target}" "${socat_argv[@]}" &>/dev/null &
 ```
 
 What happens:
 1. `setsid` creates a new session and process group
-2. `bash -c` starts as the session leader
-3. `echo $$` writes bash's PID to the staging file
-4. `exec socat ...` replaces bash with socat, keeping the same PID
+2. `bash -c "${launcher}"` starts as the session leader; the launcher text is a
+   constant, so no user input is ever parsed as shell code
+3. `echo $$` writes the launcher's PID to the staging file
+4. `exec "$@"` replaces the launcher with socat, keeping the same PID; because
+   the socat tokens arrive as positional parameters and are exec'd directly,
+   metacharacters in an option value stay literal (defence in depth over the
+   input-validation whitelist)
 5. The parent reads the PID from the staging file
-6. Under `setsid`, the process is fully detached - no `disown` needed since it's already in a separate session
+6. Under `setsid`, the process is fully detached - no `disown` needed since it is
+   already in a separate session
 
-Under `setsid`, the target process's PID equals its PGID (it's the session leader). This means `kill -TERM -${pid}` kills the entire process group.
+Under `setsid`, the target process's PID equals its PGID (it's the session leader). This means `kill -TERM -${pid}` kills the entire process group. The watchdog uses the same launcher with an `inline` spawn mode so the supervisor can `wait` on socat directly.
 
 ### Launch Flow Diagram
 
@@ -322,7 +335,7 @@ The watchdog is a background monitor loop associated with each session:
 flowchart TD
     START([Session launched<br/>with --watchdog]) --> LAUNCH
 
-    LAUNCH["Launch socat process<br/><i>eval cmd &</i>"] --> WAIT
+    LAUNCH["Launch socat process<br/><i>argv-based exec, inline spawn</i>"] --> WAIT
 
     WAIT["wait $pid<br/><i>Block until process exits</i>"] --> CHECK_STOP
 
@@ -379,22 +392,37 @@ With the `.stop` file:
 
 ## Script Structure
 
-The script follows a strict ordering:
+The distributed `socat_manager.sh` is a single self-contained file, but it is
+**generated**, not hand-edited. The source of truth is a set of numbered modules
+under `lib/`, assembled in filename order by `scripts/build-dist.sh` (wired into
+`make build`). Editing happens in `lib/`; the single file is rebuilt and a
+build-sync check (`make verify-build`) proves the file matches the modules.
+
+The module order is also the load order, so every function is defined before it
+is called (required under `set -e`):
 
 ```
-1. Shebang + header comments
-2. set -euo pipefail
-3. Readonly constants and configuration
-4. Color/formatting utilities
-5. Logging functions
-6. Validation functions (validate_*)
-7. Session management functions (session_*)
-8. Command builder functions (build_socat_*_cmd)
-9. Launch infrastructure (launch_socat_session, watchdog)
-10. Mode handlers (mode_listen, mode_batch, etc.)
-11. Help functions (show_*_help)
-12. Signal handling
-13. Main function + source guard
+lib/00_preamble.sh   Shebang, header, set -euo pipefail
+lib/05_constants.sh  Readonly constants and configuration (SCRIPT_VERSION, paths, limits)
+lib/10_logging.sh    Logging, level threshold, text/JSON format
+lib/15_display.sh    Colors, banners, formatting
+lib/20_validation.sh Input validation, normalization, access-control filters
+lib/30_session.sh    Session register/read/find/list/cleanup and direct launch
+lib/35_port.sh       Port availability and protocol helpers
+lib/40_builders.sh   socat command builders (build_socat_*_cmd)
+lib/45_cert.sh       Self-signed certificate generation
+lib/50_audit.sh      Optional SQLite audit store
+lib/55_watchdog.sh   Supervised launch and restart supervisor
+lib/60_modes.sh      Mode handlers (mode_listen, mode_batch, ...)
+lib/70_signal.sh     Signal and cleanup handling
+lib/72_depcheck.sh   Dependency checker
+lib/74_help.sh       Per-mode help text
+lib/76_compat.sh     Portability shims
+lib/80_menu.sh       Interactive menu system
+lib/90_main.sh       Argument pre-parse, mode dispatch, source guard
 ```
 
-New functions should be placed in the appropriate section. The ordering ensures that functions are defined before they're called (required under `set -e`).
+New functions go in the module that owns their group. After any `lib/` change,
+run `make build` to regenerate the single file, then `make test` (which runs the
+build-sync check first). See the [[Development Guide]] for the workflow and the
+[[Developer Guide]] for function-level signatures.

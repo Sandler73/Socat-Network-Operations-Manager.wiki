@@ -11,6 +11,7 @@ These flags work on the main command, not tied to a specific mode:
 | `--version` | Print version string and exit |
 | `-h`, `--help` | Print main help text and exit |
 | `-v`, `--verbose` | Enable debug output |
+| `--log-format <FMT>` | Log file format: text (default) or json |
 
 ## Per-Mode Flags
 
@@ -18,7 +19,7 @@ These flags work on the main command, not tied to a specific mode:
 
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
-| `-p`, `--port` | ✅ | — | Port to listen on |
+| `-p`, `--port` | ✅ | - | Port to listen on |
 | `--proto` | | tcp4 | Protocol (tcp4, tcp6, udp4, udp6) |
 | `--dual-stack` | | off | Also listen on alternate protocol |
 | `--bind` | | 0.0.0.0 | Bind address |
@@ -26,15 +27,15 @@ These flags work on the main command, not tied to a specific mode:
 | `--logfile` | | auto | Custom data log path |
 | `--capture` | | off | Traffic capture (socat -v) |
 | `--watchdog` | | off | Auto-restart on crash |
-| `--socat-opts` | | — | Additional socat options |
+| `--socat-opts` | | - | Additional socat options |
 
 ### Batch
 
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
-| `--ports` | One of three | — | Comma-separated port list |
-| `--range` | One of three | — | Port range (e.g., 9000-9010) |
-| `--file` | One of three | — | Config file path |
+| `--ports` | One of three | - | Comma-separated port list |
+| `--range` | One of three | - | Port range (e.g., 9000-9010) |
+| `--file` | One of three | - | Config file path |
 | `--proto` | | tcp4 | Protocol for all listeners |
 | `--dual-stack` | | off | Dual-stack on each port |
 | `--capture` | | off | Capture on all listeners |
@@ -44,9 +45,9 @@ These flags work on the main command, not tied to a specific mode:
 
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
-| `--lport` | ✅ | — | Local port |
-| `--rhost` | ✅ | — | Remote host |
-| `--rport` | ✅ | — | Remote port |
+| `--lport` | ✅ | - | Local port |
+| `--rhost` | ✅ | - | Remote host |
+| `--rport` | ✅ | - | Remote port |
 | `--proto` | | tcp4 | Local listener protocol |
 | `--dual-stack` | | off | Forward on both TCP and UDP |
 | `--capture` | | off | Traffic capture |
@@ -56,9 +57,9 @@ These flags work on the main command, not tied to a specific mode:
 
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
-| `--port` | ✅ | — | Local TLS port |
-| `--rhost` | ✅ | — | Remote host |
-| `--rport` | ✅ | — | Remote port |
+| `--port` | ✅ | - | Local TLS port |
+| `--rhost` | ✅ | - | Remote host |
+| `--rport` | ✅ | - | Remote port |
 | `--cert` | | auto-generated | TLS certificate path |
 | `--key` | | auto-generated | TLS private key path |
 | `--proto` | | tcp4 | Only tcp/tcp4 accepted; udp rejected |
@@ -69,9 +70,9 @@ These flags work on the main command, not tied to a specific mode:
 
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
-| `--lport` | ✅ | — | Local port |
-| `--rhost` | ✅ | — | Remote host |
-| `--rport` | ✅ | — | Remote port |
+| `--lport` | ✅ | - | Local port |
+| `--rhost` | ✅ | - | Remote host |
+| `--rport` | ✅ | - | Remote port |
 | `--proto` | | tcp4 | Protocol |
 | `--dual-stack` | | off | Redirect on both protocols |
 | `--name` | | auto | Custom session name |
@@ -89,10 +90,10 @@ These flags work on the main command, not tied to a specific mode:
 
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
-| `--all` | One of four | — | Stop all sessions |
-| `--name` | One of four | — | Stop by session name |
-| `--port` | One of four | — | Stop by port number |
-| `--pid` | One of four | — | Stop by process ID |
+| `--all` | One of four | - | Stop all sessions |
+| `--name` | One of four | - | Stop by session name |
+| `--port` | One of four | - | Stop by port number |
+| `--pid` | One of four | - | Stop by process ID |
 
 ## Configuration File: ports.conf
 
@@ -120,10 +121,23 @@ Used by batch mode with `--file`. Plain text, one port per line.
 |-----------|-------------|----------|
 | `sessions/` | 700 | `.session` metadata files (600 each) |
 | `logs/` | 755 | Master logs, session logs, error logs, capture logs |
-| `certs/` | 755 | Auto-generated TLS certificates (.pem) and keys (.key, 600) |
-| `conf/` | 755 | Configuration files (ports.conf) |
+| `certs/` | 755 | Auto-generated TLS certificates (`socat-tunnel-<timestamp>.pem`) and keys (`.key`, mode 600). See `certs/README.md` for the convention, a manual generation command, and a sample certificate (`example-tunnel.pem.sample`). |
+| `conf/` | 755 | Batch configuration files (one port per line). See `conf/README.md` for the format and the annotated `conf/example-ports.conf`. |
+| `audit/` | 700 | Optional SQLite audit database (`audit.db`, 600) |
 
-All directories are created automatically on first run, relative to SCRIPT_DIR (the directory containing `socat_manager.sh`).
+All directories are created automatically on first run, relative to the base directory. The base directory is `SOCAT_MANAGER_BASE` when that environment variable is set, otherwise the directory containing `socat_manager.sh`.
+
+## Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SOCAT_MANAGER_BASE` | script directory | Base directory for runtime data (`logs/`, `sessions/`, `conf/`, `certs/`, `audit/`). A relative value is resolved to an absolute path. The resolved value is exported so the detached watchdog supervisor derives the same paths. Use it to run against a dedicated data directory (for example under `/var/lib`) or to isolate concurrent instances. |
+| `SOCAT_MANAGER_AUDIT` | on (when sqlite3 present) | A false-like value (`0`, `false`, `no`, `off`) disables the SQLite audit store. The store is inactive on systems without the `sqlite3` command regardless of this value. |
+| `SOCAT_MANAGER_AUDIT_REDACT` | off | A true-like value (`1`, `true`, `yes`, `on`) masks remote host values in recorded events. |
+| `SOCAT_MANAGER_AUDIT_DB` | `<base>/audit/audit.db` | Override the audit database file path. |
+| `SOCAT_MANAGER_AUDIT_RETENTION_DAYS` | 0 | Prune events older than N days when recording or on `audit --prune`; `0` keeps events indefinitely. |
+| `SOCAT_MANAGER_LOG_FORMAT` | text | Log file format: `text` (structured line) or `json` (one JSON object per line). Overridden by `--log-format`. Console output is always human-readable. |
+| `SOCAT_MANAGER_LOG_LEVEL` | INFO | Minimum log severity (DEBUG/INFO/WARNING/ERROR/CRITICAL); overridden by `--log-level`. |
 
 ## Internal Constants
 
@@ -131,7 +145,7 @@ These are defined as `readonly` or local defaults at the top of the script. They
 
 | Constant | Value | Scope | Purpose |
 |----------|-------|-------|---------|
-| `SCRIPT_VERSION` | 2.3.0 | `readonly` | Version string reported by `--version` |
+| `SCRIPT_VERSION` | 2.5.1 | `readonly` | Version string reported by `--version` |
 | `STOP_GRACE_SECONDS` | 5 | `readonly` | Seconds to wait between SIGTERM and SIGKILL |
 | `STOP_VERIFY_RETRIES` | 5 | `readonly` | Default retries for port-freed verification (`_stop_session` passes 3) |
 | `STOP_VERIFY_INTERVAL` | 0.5 | `readonly` | Seconds between port-freed retries |

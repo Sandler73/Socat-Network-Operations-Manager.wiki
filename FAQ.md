@@ -110,7 +110,23 @@ socat-manager tunnel --port 4443 --rhost 10.0.0.5 --rport 22 \
     --cert certs/my-cert.pem --key certs/my-key.pem
 ```
 
-Without these flags, tunnel mode auto-generates self-signed certificates.
+Without these flags, tunnel mode auto-generates self-signed certificates. Choose the key algorithm with `--key-type rsa` (default, 2048-bit) or `--key-type ec` (prime256v1), and set the certificate Common Name with `--cn`.
+
+### How do I control how much gets logged, and in what format?
+
+`--log-level <LEVEL>` sets the minimum severity (`DEBUG < INFO < WARNING < ERROR < CRITICAL`, default `INFO`); `-v`/`--verbose` forces `DEBUG`. `--log-format text|json` switches the master log between structured text and NDJSON. All three are global options and work before, after, or without a mode:
+
+```bash
+socat-manager --log-level WARNING --log-format json listen --port 8080
+```
+
+### Is there an audit trail?
+
+Yes, when `sqlite3` is installed. Session launches, stops, watchdog restarts, and crashes are recorded to an optional SQLite store and viewable with `socat-manager audit` (filter with `--type`, `--session`, `--limit`). Disable it by setting `SOCAT_MANAGER_AUDIT` to a false-like value. See the **[[Configuration Reference]]**.
+
+### Can I relocate the session, log, and certificate data?
+
+Yes. Set `SOCAT_MANAGER_BASE` to a directory and all runtime subdirectories (`sessions/`, `logs/`, `certs/`, `conf/`, `audit/`) are rooted there instead of next to the script. Relative paths are resolved to absolute.
 
 ### What happens if socat crashes?
 
@@ -162,7 +178,7 @@ See **[[Troubleshooting Guide]]** for more detailed solutions.
 make test
 ```
 
-See **[[Development Guide]]** for details.
+This runs a build-sync check, ShellCheck, then the unit and integration suites. CI runs the same suites one file at a time through `tests/run-suite.sh` for resilience. See **[[Development Guide]]** for details.
 
 ### Where do I report a security vulnerability?
 

@@ -13,6 +13,7 @@ Complete reference for all operational modes, flags, installation methods, and f
 - [Redirect Mode](#redirect-mode)
 - [Status Mode](#status-mode)
 - [Stop Mode](#stop-mode)
+- [Audit Mode](#audit-mode)
 - [Protocol Configuration](#protocol-configuration)
 - [Dual-Stack Operations](#dual-stack-operations)
 - [Traffic Capture](#traffic-capture)
@@ -148,13 +149,19 @@ socat-manager batch --ports <LIST> | --range <START-END> | --file <PATH> [OPTION
 
 ### Configuration File Format
 
+A config file lists one port per line. A `#` begins a comment (whole-line or
+inline after a port), blank lines and whitespace are ignored, and each entry is
+a single port in `1-65535`. Duplicates are removed. Port ranges are not written
+in the file; use `--range` for those. An annotated example ships at
+`conf/example-ports.conf`, documented in the repository `conf/README.md`.
+
 ```
-# conf/ports.conf - one port per line, comments allowed
-8080
-8081
-8082
-# 9999  ← commented out, skipped
-443
+# conf/example-ports.conf (excerpt) - one port per line, comments allowed
+8080          # HTTP alternate
+8443          # HTTPS alternate
+9090          # metrics / admin
+# 15672       # disabled: commented out, skipped
+    7777      # inline comment and leading whitespace are fine
 ```
 
 ### Examples
@@ -166,8 +173,8 @@ socat-manager batch --ports 8080,8081,8082
 # Launch a range of UDP listeners
 socat-manager batch --range 9000-9010 --proto udp4
 
-# Launch from config file with capture
-socat-manager batch --file conf/ports.conf --capture
+# Launch from a config file with capture
+socat-manager batch --config conf/example-ports.conf --capture
 ```
 
 ---
@@ -227,7 +234,9 @@ socat-manager tunnel --port <PORT> --rhost <HOST> --rport <PORT> [OPTIONS]
 | `--rhost <HOST>` | Remote host to tunnel to (required) | - |
 | `--rport <PORT>` | Remote port to tunnel to (required) | - |
 | `--cert <PATH>` | TLS certificate file (PEM) | auto-generated |
-| `--key <PATH>` | TLS private key file (PEM) | auto-generated |
+| `--key <PATH>` | TLS private key file (PEM, unencrypted) | auto-generated |
+| `--key-type <rsa\|ec>` | Algorithm for an auto-generated key: `rsa` (2048) or `ec` (prime256v1) | rsa |
+| `--cn <CN>` | Common Name for an auto-generated certificate | localhost |
 | `--proto <PROTOCOL>` | Only tcp/tcp4 supported; tcp6 warns; udp rejected with guidance | tcp4 |
 | `--capture` | Enable traffic capture | off |
 | `--watchdog` | Enable auto-restart on crash | off |
@@ -248,7 +257,16 @@ socat-manager tunnel --port 4443 --rhost 10.0.0.5 --rport 22
 # TLS tunnel with custom certs and capture
 socat-manager tunnel --port 8443 --rhost db.internal --rport 3319 \
     --cert certs/server.pem --key certs/server.key --capture
+
+# Auto-generate an EC (prime256v1) certificate with a custom Common Name
+socat-manager tunnel --port 4443 --rhost 10.0.0.5 --rport 22 \
+    --key-type ec --cn tunnel.internal
 ```
+
+Auto-generated certificates are written under `certs/` as
+`socat-tunnel-<timestamp>.pem` (mode 644) and `.key` (mode 600). See the
+[[Configuration Reference]] and the repository `certs/README.md` for the
+convention, a manual generation command, and a sample certificate.
 
 ---
 
@@ -369,6 +387,43 @@ socat-manager stop --port 8080
 
 # Stop a specific process
 socat-manager stop --pid 12345
+```
+
+---
+
+## Audit Mode
+
+Prints recorded framework events (session launches, stops, watchdog restarts,
+crashes) from the optional SQLite audit store. Auditing is active by default when
+`sqlite3` is installed; set `SOCAT_MANAGER_AUDIT` to a false-like value to disable
+it. See the [[Configuration Reference]] for the audit environment variables.
+
+### Synopsis
+
+```bash
+socat-manager audit [OPTIONS]
+```
+
+### Options
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--limit <N>` | Show at most N most-recent events | 50 |
+| `--type <EVENT>` | Filter by event type (launch, stop, stop_failed, restart, crash, config_change, error) | all |
+| `--session <SID>` | Filter by session id | all |
+| `--prune` | Apply the configured retention window before listing (`SOCAT_MANAGER_AUDIT_RETENTION_DAYS`) | off |
+
+### Examples
+
+```bash
+# Most recent events
+socat-manager audit
+
+# Last 20 watchdog restarts
+socat-manager audit --limit 20 --type restart
+
+# Everything recorded for one session
+socat-manager audit --session a1b2c3d4
 ```
 
 ---
@@ -500,8 +555,36 @@ See the [[Stop Mode|Usage-Guide#stop-mode]] section for the 9-step stop sequence
 
 ### Log Format
 
+The default structured text line:
+
 ```
 [2026-03-20T14:30:00Z] [INFO] [session:a1b2c3d4] Listener started on port 8080/tcp4
 ```
+
+With `--log-format json` (or `SOCAT_MANAGER_LOG_FORMAT=json`), the master log is
+written as NDJSON, one object per line, which suits log shippers:
+
+```
+{"ts":"2026-03-20T14:30:00.123","level":"INFO","correlation_id":"...","component":"launch","message":"Listener started on port 8080/tcp4"}
+```
+
+### Log Level and Verbosity
+
+`--log-level <LEVEL>` sets the minimum severity written to the master log and
+console. The order is `DEBUG < INFO < WARNING < ERROR < CRITICAL`, default
+`INFO`, and the value is case-insensitive. `-v`/`--verbose` forces `DEBUG`.
+
+```bash
+# Quieter: only warnings and above
+socat-manager --log-level WARNING listen --port 8080
+
+# Everything, including per-launch DEBUG detail
+socat-manager -v listen --port 8080
+```
+
+`--log-format`, `--log-level`, and `-v`/`--verbose` are global options: they work
+before the mode, after it, or on their own, and are honored across the watchdog
+re-exec. See the [[Configuration Reference]] for the matching environment
+variables.
 
 All logs are created automatically in the `logs/` directory relative to the script location (or install directory).

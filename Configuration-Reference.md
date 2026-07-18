@@ -25,7 +25,7 @@ These flags work on the main command, not tied to a specific mode:
 | `--bind` | | 0.0.0.0 | Bind address |
 | `--name` | | auto | Custom session name |
 | `--logfile` | | auto | Custom data log path |
-| `--capture` | | off | Traffic capture (socat -v) |
+| `--capture` | | off | Traffic capture (socat `-v -x`, readable hex+ASCII) |
 | `--watchdog` | | off | Auto-restart on crash |
 | `--socat-opts` | | - | Additional socat options |
 
@@ -60,8 +60,10 @@ These flags work on the main command, not tied to a specific mode:
 | `--port` | ✅ | - | Local TLS port |
 | `--rhost` | ✅ | - | Remote host |
 | `--rport` | ✅ | - | Remote port |
-| `--cert` | | auto-generated | TLS certificate path |
-| `--key` | | auto-generated | TLS private key path |
+| `--cert` | | auto-generated | TLS certificate path (PEM) |
+| `--key` | | auto-generated | TLS private key path (PEM, unencrypted) |
+| `--key-type` | | rsa | Algorithm for an auto-generated key: `rsa` (2048) or `ec` (prime256v1) |
+| `--cn` | | localhost | Common Name for an auto-generated certificate |
 | `--proto` | | tcp4 | Only tcp/tcp4 accepted; udp rejected |
 | `--capture` | | off | Traffic capture |
 | `--watchdog` | | off | Auto-restart |

@@ -32,12 +32,14 @@ A production-grade bash utility that wraps [socat](http://www.dest-unreach.org/s
 ## Key Features
 
 - **Interactive menu** - run with no arguments for a guided, menu-driven interface with input validation and cancel support at every prompt
-- **7 operational modes** - listen, batch, forward, tunnel (TLS), redirect, status, stop
+- **7 operational modes** - listen, batch, forward, tunnel (TLS), redirect, status, stop - plus an `audit` command for the event history
 - **Session management** - 8-character hex session IDs, `.session` metadata files, process group isolation via `setsid`
 - **Protocol-scoped operations** - TCP and UDP treated as independent resources; stopping one never kills the other
 - **Dual-stack** - `--dual-stack` on any mode launches both TCP and UDP simultaneously
-- **Traffic capture** - `--capture` on any mode enables verbose hex dump via socat's `-v` flag
+- **Traffic capture** - `--capture` enables a readable hex-plus-ASCII trace via socat's `-v -x`
 - **Watchdog** - `--watchdog` auto-restarts crashed sessions with exponential backoff
+- **Configurable logging** - `--log-level` severity threshold and `--log-format text|json` (NDJSON) for log shippers
+- **Optional audit trail** - SQLite-backed event history when `sqlite3` is present
 - **Cross-platform** - CI-verified on Ubuntu, Debian, Kali, Rocky Linux, AlmaLinux, Arch Linux
 
 ## Repository

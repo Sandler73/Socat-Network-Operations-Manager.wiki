@@ -99,7 +99,7 @@ socat-manager listen --port 8080 --dual-stack --capture
 ```bash
 socat-manager batch --ports 8080,8081,8082
 socat-manager batch --range 9000-9010
-socat-manager batch --file conf/ports.conf
+socat-manager batch --config conf/example-ports.conf
 ```
 
 ### Forward - Relay Traffic to a Remote Host

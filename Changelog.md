@@ -374,14 +374,25 @@ All notable changes to this project. Format follows [Keep a Changelog](https://k
 
 ## Version Comparison
 
-| Feature | v1.0 | v2.0 | v2.1 | v2.2 | v2.3 |
-|---------|------|------|------|------|------|
-| Session IDs | ❌ PID-based | ✅ 8-char hex | ✅ | ✅ | ✅ |
-| Process groups | ❌ | ✅ setsid | ✅ | ✅ | ✅ |
-| PID tracking | ⚠️ Wrapper PID | ⚠️ Wrapper PID | ✅ PID-file handoff | ✅ | ✅ |
-| Non-blocking launch | ❌ Hangs | ❌ Hangs | ✅ Global var | ✅ | ✅ |
-| Protocol-scoped stop | ❌ | ❌ | ❌ | ✅ | ✅ |
-| Dual-stack | ❌ | ❌ | ✅ | ✅ | ✅ |
-| Capture (all modes) | ❌ | ❌ | ❌ | ❌ redirect only | ✅ |
-| `--proto` on tunnel | ❌ | ❌ | ❌ | ❌ | ✅ |
-| Test suite | ❌ | ❌ | ❌ | ❌ | ✅ 220 tests |
+| Feature | v1.0 | v2.0 | v2.1 | v2.2 | v2.3 | v2.4 | v2.5 |
+|---------|------|------|------|------|------|------|------|
+| Session IDs | ❌ PID-based | ✅ 8-char hex | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Process groups | ❌ | ✅ setsid | ✅ | ✅ | ✅ | ✅ | ✅ |
+| PID tracking | ⚠️ Wrapper PID | ⚠️ Wrapper PID | ✅ PID-file handoff | ✅ | ✅ | ✅ | ✅ |
+| Non-blocking launch | ❌ Hangs | ❌ Hangs | ✅ Global var | ✅ | ✅ | ✅ | ✅ |
+| Protocol-scoped stop | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
+| Dual-stack | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Capture (all modes) | ❌ | ❌ | ❌ | ❌ redirect only | ✅ | ✅ readable `-v -x` | ✅ |
+| `--proto` on tunnel | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
+| Argv-based launch | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
+| `--socat-opts` allowlist | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
+| Access control (`--allow`/`--tcpwrap`) | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Cert key-type (RSA/EC) | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Audit store (SQLite) | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| `SOCAT_MANAGER_BASE` | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Log format (text/JSON) | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Log-level threshold | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Modular `lib/` build | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Interactive menu | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
+| Test suite | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ 319 tests |
+| CI matrix (multi-distro) | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |

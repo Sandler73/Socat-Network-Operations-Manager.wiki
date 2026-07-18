@@ -56,7 +56,7 @@ cat > conf/honeypot.conf << 'EOF'
 EOF
 
 # Launch all listeners with traffic capture and watchdog
-socat-manager batch --file conf/honeypot.conf --capture --watchdog
+socat-manager batch --config conf/honeypot.conf --capture --watchdog
 
 # Verify all sessions
 socat-manager status
@@ -65,7 +65,7 @@ socat-manager status
 **With dual-stack to catch both TCP and UDP scanning:**
 
 ```bash
-socat-manager batch --file conf/honeypot.conf --dual-stack --capture --watchdog
+socat-manager batch --config conf/honeypot.conf --dual-stack --capture --watchdog
 ```
 
 **Monitoring:** Capture logs accumulate in `logs/capture-*`. Review them periodically or set up external log monitoring.

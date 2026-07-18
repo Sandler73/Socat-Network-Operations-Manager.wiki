@@ -145,13 +145,13 @@ If `--dual-stack` only launches one session, the other protocol's port may alrea
 ```bash
 socat-manager listen --port 8080 --dual-stack
 socat-manager status
-# Should show 2 sessions — check for error messages in logs
+# Should show 2 sessions - check for error messages in logs
 cat logs/socat_manager-*.log | tail -20
 ```
 
 ### Stopping One Protocol Kills Both
 
-This is the v2.2.0 bug. Update to v2.2.0+:
+This is the cross-protocol kill bug present in older versions. Update to the latest version:
 
 ```bash
 socat-manager --version

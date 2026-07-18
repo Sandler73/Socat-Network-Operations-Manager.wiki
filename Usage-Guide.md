@@ -34,10 +34,10 @@ socat-manager menu
 
 The menu provides guided input collection for all operational modes with:
 
-- **Validated input at every prompt** — ports, hostnames, protocols, session names, and socat options are validated before acceptance
-- **Cancel support** — type `q`, `quit`, `cancel`, or `back` at any prompt to abort and return to the main menu
-- **Confirmation before execution** — every mode shows the constructed CLI command and asks for confirmation before running
-- **Dependency check** — option 8 verifies all required and recommended system dependencies
+- **Validated input at every prompt** - ports, hostnames, protocols, session names, and socat options are validated before acceptance
+- **Cancel support** - type `q`, `quit`, `cancel`, or `back` at any prompt to abort and return to the main menu
+- **Confirmation before execution** - every mode shows the constructed CLI command and asks for confirmation before running
+- **Dependency check** - option 8 verifies all required and recommended system dependencies
 
 All CLI functionality remains fully available for scripted/automated use.
 
@@ -76,7 +76,7 @@ deactivate_socat   # When done
 
 ### Direct Execution
 
-No installation required — run directly from the project directory:
+No installation required - run directly from the project directory:
 
 ```bash
 chmod +x socat_manager.sh
@@ -99,7 +99,7 @@ socat-manager listen --port <PORT> [OPTIONS]
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `-p`, `--port <PORT>` | Port number to listen on (required) | — |
+| `-p`, `--port <PORT>` | Port number to listen on (required) | - |
 | `--proto <PROTOCOL>` | Protocol: tcp, tcp4, tcp6, udp, udp4, udp6 | tcp4 |
 | `--dual-stack` | Also start listener on alternate protocol | off |
 | `--bind <ADDRESS>` | Bind to specific IP address | 0.0.0.0 |
@@ -107,7 +107,7 @@ socat-manager listen --port <PORT> [OPTIONS]
 | `--logfile <PATH>` | Custom log file for captured data | auto-generated |
 | `--capture` | Enable traffic capture (verbose hex dump) | off |
 | `--watchdog` | Enable auto-restart on crash | off |
-| `--socat-opts <OPTS>` | Additional socat address options | — |
+| `--socat-opts <OPTS>` | Additional socat address options | - |
 
 ### Examples
 
@@ -138,9 +138,9 @@ socat-manager batch --ports <LIST> | --range <START-END> | --file <PATH> [OPTION
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `--ports <LIST>` | Comma-separated port list (e.g., 8080,8081,8082) | — |
-| `--range <START-END>` | Port range (e.g., 9000-9010, max 1000 ports) | — |
-| `--file <PATH>` | Config file with one port per line | — |
+| `--ports <LIST>` | Comma-separated port list (e.g., 8080,8081,8082) | - |
+| `--range <START-END>` | Port range (e.g., 9000-9010, max 1000 ports) | - |
+| `--file <PATH>` | Config file with one port per line | - |
 | `--proto <PROTOCOL>` | Protocol for all listeners | tcp4 |
 | `--dual-stack` | Launch both TCP and UDP on each port | off |
 | `--capture` | Enable traffic capture on all listeners | off |
@@ -149,7 +149,7 @@ socat-manager batch --ports <LIST> | --range <START-END> | --file <PATH> [OPTION
 ### Configuration File Format
 
 ```
-# conf/ports.conf — one port per line, comments allowed
+# conf/ports.conf - one port per line, comments allowed
 8080
 8081
 8082
@@ -186,9 +186,9 @@ socat-manager forward --lport <PORT> --rhost <HOST> --rport <PORT> [OPTIONS]
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `--lport <PORT>` | Local port to listen on (required) | — |
-| `--rhost <HOST>` | Remote host to forward to (required) | — |
-| `--rport <PORT>` | Remote port to forward to (required) | — |
+| `--lport <PORT>` | Local port to listen on (required) | - |
+| `--rhost <HOST>` | Remote host to forward to (required) | - |
+| `--rport <PORT>` | Remote port to forward to (required) | - |
 | `--proto <PROTOCOL>` | Protocol for local listener | tcp4 |
 | `--dual-stack` | Forward on both TCP and UDP | off |
 | `--capture` | Enable traffic capture | off |
@@ -223,9 +223,9 @@ socat-manager tunnel --port <PORT> --rhost <HOST> --rport <PORT> [OPTIONS]
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `--port <PORT>` | Local port for the TLS endpoint (required) | — |
-| `--rhost <HOST>` | Remote host to tunnel to (required) | — |
-| `--rport <PORT>` | Remote port to tunnel to (required) | — |
+| `--port <PORT>` | Local port for the TLS endpoint (required) | - |
+| `--rhost <HOST>` | Remote host to tunnel to (required) | - |
+| `--rport <PORT>` | Remote port to tunnel to (required) | - |
 | `--cert <PATH>` | TLS certificate file (PEM) | auto-generated |
 | `--key <PATH>` | TLS private key file (PEM) | auto-generated |
 | `--proto <PROTOCOL>` | Only tcp/tcp4 supported; tcp6 warns; udp rejected with guidance | tcp4 |
@@ -235,9 +235,9 @@ socat-manager tunnel --port <PORT> --rhost <HOST> --rport <PORT> [OPTIONS]
 ### Protocol Notes
 
 Tunnel mode is TLS-only, which requires TCP. The `--proto` flag accepts:
-- `tcp` / `tcp4` — accepted silently (default)
-- `tcp6` — accepted with a warning that IPv6 TLS support is limited
-- `udp` / `udp4` / `udp6` — rejected with guidance to use `forward --proto udp4` instead
+- `tcp` / `tcp4` - accepted silently (default)
+- `tcp6` - accepted with a warning that IPv6 TLS support is limited
+- `udp` / `udp4` / `udp6` - rejected with guidance to use `forward --proto udp4` instead
 
 ### Examples
 
@@ -246,7 +246,7 @@ Tunnel mode is TLS-only, which requires TCP. The `--proto` flag accepts:
 socat-manager tunnel --port 4443 --rhost 10.0.0.5 --rport 22
 
 # TLS tunnel with custom certs and capture
-socat-manager tunnel --port 8443 --rhost db.internal --rport 3306 \
+socat-manager tunnel --port 8443 --rhost db.internal --rport 3319 \
     --cert certs/server.pem --key certs/server.key --capture
 ```
 
@@ -266,9 +266,9 @@ socat-manager redirect --lport <PORT> --rhost <HOST> --rport <PORT> [OPTIONS]
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `--lport <PORT>` | Local port to listen on (required) | — |
-| `--rhost <HOST>` | Remote host to redirect to (required) | — |
-| `--rport <PORT>` | Remote port to redirect to (required) | — |
+| `--lport <PORT>` | Local port to listen on (required) | - |
+| `--rhost <HOST>` | Remote host to redirect to (required) | - |
+| `--rport <PORT>` | Remote port to redirect to (required) | - |
 | `--proto <PROTOCOL>` | Protocol: tcp4, udp4, etc. | tcp4 |
 | `--dual-stack` | Redirect on both TCP and UDP | off |
 | `--name <NAME>` | Custom session name | auto-generated |
@@ -351,8 +351,8 @@ The stop command follows a 9-step sequence for reliable process termination:
 4. `kill -TERM ${PID}` + `pkill -TERM -P ${PID}` (direct + children)
 5. Wait up to 5 seconds (STOP_GRACE_SECONDS) in 0.5s intervals
 6. `kill -KILL -${PGID}` + `kill -KILL ${PID}` if still alive
-7. `_kill_by_port` — protocol-scoped fallback by port number
-8. `check_port_freed` — protocol-scoped port release verification
+7. `_kill_by_port` - protocol-scoped fallback by port number
+8. `check_port_freed` - protocol-scoped port release verification
 9. Remove session file and signal files
 
 ### Examples
@@ -446,7 +446,7 @@ socat-manager listen --port 8080 --watchdog
 
 The watchdog checks:
 - Is the PID still alive?
-- Is there a `.stop` signal file? (If yes, don't restart — this was a deliberate stop)
+- Is there a `.stop` signal file? (If yes, don't restart - this was a deliberate stop)
 - Has the backoff interval elapsed?
 
 ---

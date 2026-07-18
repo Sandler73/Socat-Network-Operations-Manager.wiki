@@ -14,7 +14,7 @@ Contributions are welcome. This page covers everything you need to submit change
 Before submitting a pull request:
 
 - [ ] `make lint` passes (ShellCheck, no warnings)
-- [ ] `make test` passes (all 220 BATS tests)
+- [ ] `make test` passes (all 319 BATS tests)
 - [ ] No existing tests broken
 - [ ] No existing functionality removed or degraded
 - [ ] New CLI flags added to parser, builder, help, README, USAGE_GUIDE, CHANGELOG, and tests
@@ -40,7 +40,7 @@ Follow the coding standards in the [[Developer Guide]].
 ### 3. Test
 
 ```bash
-make test    # Must pass — all 220 tests
+make test    # Must pass - all 319 tests
 ```
 
 ### 4. Commit
@@ -84,7 +84,7 @@ All user-supplied inputs must pass through `validate_*` functions before use. Ne
 
 ### Error Handling
 
-- `((count++)) || true` — required under `set -e`
+- `((count++)) || true` - required under `set -e`
 - Never use `$()` for functions that launch background processes
 - Use `return`, not `exit`, inside library functions
 

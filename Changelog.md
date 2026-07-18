@@ -4,12 +4,27 @@ All notable changes to this project. Format follows [Keep a Changelog](https://k
 
 ---
 
-## [Unreleased]
+## [2.5.1] - 2026-07-17
 
 ### Added
 - Interactive menu system with guided input, validation, and cancel support
 - ASCII art banner for the interactive menu
 - Dependency check menu option
+
+### Changed
+- No-args behavior: interactive menu instead of help text
+- Session file format v2.3
+- Makefile v2.0.0: `test-smoke` target, `lint` on all bash files, `check-deps` includes flock, `dist` includes wiki + .github, `clean` removes test artifacts + lock files, `verify` checks menu
+- Added audit-function tests (`validate_socat_opts`, `validate_session_name`, IPv6 rejection, `session_read_field`, `_session_lock`)
+- `.shellcheckrc`: SC2015 and nameref documentation
+- `.gitignore`: `sessions/.lock` added
+
+### Fixed
+- `-v`/`--verbose` were mistaken for the mode in the global position; they are now
+  handled in the global pre-parse and work before, after, or without a mode.
+- Removed a python3 dependency from a `log_format.bats` test (it failed on
+  distributions without python3 via BATS BW01); the JSON escaping is now checked
+  with a shell string match. Added global-verbose regression tests.
 
 ### Security (Audit Remediation - 22 findings, all fixed)
 - Eliminated all `eval` calls (C-1)
@@ -24,29 +39,11 @@ All notable changes to this project. Format follows [Keep a Changelog](https://k
 - IPv6 validation hardening (M-6)
 - Terminal color detection (L-1)
 
-### Changed
-- No-args behavior: interactive menu instead of help text
-- Session file format v2.3
-- Makefile v2.0.0: `test-smoke` target, `lint` on all bash files, `check-deps` includes flock, `dist` includes wiki + .github, `clean` removes test artifacts + lock files, `verify` checks menu
-- Test suite: 220 tests (was 187). 33 new tests for audit functions
-- `.shellcheckrc`: SC2015 and nameref documentation
-- `.gitignore`: `sessions/.lock` added
-
----
-
-## [2.5.1] - 2026-07-17
-
-### Fixed
-
-- `-v`/`--verbose` were mistaken for the mode in the global position; they are now
-  handled in the global pre-parse and work before, after, or without a mode.
-- Removed a python3 dependency from a `log_format.bats` test (it failed on
-  distributions without python3 via BATS BW01); the JSON escaping is now checked
-  with a shell string match. Added global-verbose regression tests.
-
 ---
 
 ## [2.5.0] - 2026-07-17
+
+
 
 ### Added
 

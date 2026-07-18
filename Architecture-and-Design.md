@@ -50,11 +50,11 @@ flowchart TB
 
 ## Design Principles
 
-1. **Every session is independently manageable** — start, stop, and inspect any session without affecting others
-2. **Protocol scoping** — TCP and UDP on the same port are treated as completely independent resources
-3. **Process group isolation** — each session runs in its own `setsid` process group, cleanly killable without affecting the management script
-4. **Crash resilience** — the watchdog detects and restarts crashed sessions, and deliberate stops are distinguishable from crashes
-5. **No external dependencies beyond socat** — the session management layer uses only bash builtins and standard coreutils
+1. **Every session is independently manageable** - start, stop, and inspect any session without affecting others
+2. **Protocol scoping** - TCP and UDP on the same port are treated as completely independent resources
+3. **Process group isolation** - each session runs in its own `setsid` process group, cleanly killable without affecting the management script
+4. **Crash resilience** - the watchdog detects and restarts crashed sessions, and deliberate stops are distinguishable from crashes
+5. **No external dependencies beyond socat** - the session management layer uses only bash builtins and standard coreutils
 
 ## Session ID System
 
@@ -99,7 +99,7 @@ The critical challenge: launching a process under `setsid` and capturing its rea
 - The wrapper exits immediately after exec
 - The captured PID is stale before you can use it
 
-**The solution** — PID-file handoff:
+**The solution** - PID-file handoff:
 
 ```bash
 pid_file="${SESSION_DIR}/${sid}.launching"
@@ -113,7 +113,7 @@ What happens:
 3. `echo $$` writes bash's PID to the staging file
 4. `exec socat ...` replaces bash with socat, keeping the same PID
 5. The parent reads the PID from the staging file
-6. Under `setsid`, the process is fully detached — no `disown` needed since it's already in a separate session
+6. Under `setsid`, the process is fully detached - no `disown` needed since it's already in a separate session
 
 Under `setsid`, the target process's PID equals its PGID (it's the session leader). This means `kill -TERM -${pid}` kills the entire process group.
 
@@ -187,10 +187,10 @@ Without redirecting stdout/stderr away from the parent, any `$()` subshell that 
 
 Process termination on Linux is not instantaneous. The stop sequence handles:
 - Processes that respond to SIGTERM (steps 3-4)
-- Processes that ignore SIGTERM (step 6 — SIGKILL)
-- Processes with children that survive parent death (step 7 — kill by port)
-- Race conditions between stop and port release (step 8 — verify)
-- Watchdog interference (step 2 — stop signal file)
+- Processes that ignore SIGTERM (step 6 - SIGKILL)
+- Processes with children that survive parent death (step 7 - kill by port)
+- Race conditions between stop and port release (step 8 - verify)
+- Watchdog interference (step 2 - stop signal file)
 
 ### The Sequence
 
@@ -208,7 +208,7 @@ flowchart TD
     S5 -- "Yes" --> S8
     S5 -- "No (still alive)" --> S6
 
-    S6["6. kill -KILL -PGID + kill -KILL PID<br/><i>SIGKILL — unblockable</i>"] --> S7
+    S6["6. kill -KILL -PGID + kill -KILL PID<br/><i>SIGKILL - unblockable</i>"] --> S7
 
     S7["7. _kill_by_port(port, proto)<br/><i>Protocol-scoped fallback:<br/>find + kill any process on port/proto</i>"] --> S8
 
@@ -327,7 +327,7 @@ flowchart TD
     WAIT["wait $pid<br/><i>Block until process exits</i>"] --> CHECK_STOP
 
     CHECK_STOP{".stop file<br/>exists?"}
-    CHECK_STOP -- "Yes" --> EXIT_CLEAN(["Exit watchdog<br/><i>Deliberate stop — do not restart</i>"])
+    CHECK_STOP -- "Yes" --> EXIT_CLEAN(["Exit watchdog<br/><i>Deliberate stop - do not restart</i>"])
     CHECK_STOP -- "No" --> CHECK_MAX
 
     CHECK_MAX{"restart_count ><br/>max_restarts?"}
@@ -344,7 +344,7 @@ flowchart TD
     style EXIT_MAX fill:#e74c3c,color:#fff
 ```
 
-> **Key design point:** The watchdog uses `wait $pid` (blocking) rather than a polling loop with `kill -0`. This means the watchdog consumes zero CPU while the session is healthy — it only wakes up when the process actually exits.
+> **Key design point:** The watchdog uses `wait $pid` (blocking) rather than a polling loop with `kill -0`. This means the watchdog consumes zero CPU while the session is healthy - it only wakes up when the process actually exits.
 
 ### Backoff Strategy
 

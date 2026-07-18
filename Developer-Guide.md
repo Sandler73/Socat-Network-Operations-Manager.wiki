@@ -6,15 +6,75 @@ Internal API reference for developers who want to understand, modify, or extend 
 
 ## Function Categories
 
-The script is organized into these function groups (in order of appearance):
+The single-file script is generated from numbered modules under `lib/`, assembled in filename order. Each module owns a function group:
 
-1. **Utility** - logging, colors, formatting
-2. **Validation** - input sanitization and normalization
-3. **Session Management** - register, read, find, cleanup
-4. **Command Builders** - construct socat command strings
-5. **Launch Infrastructure** - launch sessions, watchdog
-6. **Mode Handlers** - one per operational mode
-7. **Help** - per-mode help text
+| Module | Group |
+|--------|-------|
+| `10_logging.sh` | Logging, log-level threshold, log-format (text/JSON) |
+| `15_display.sh` | Colors, banners, formatting |
+| `20_validation.sh` | Input sanitization, normalization, access-control filters |
+| `30_session.sh` | Session register, read, find, list, cleanup, launch |
+| `35_port.sh` | Port availability and protocol helpers |
+| `40_builders.sh` | Construct socat command strings |
+| `45_cert.sh` | Self-signed certificate generation |
+| `50_audit.sh` | Optional SQLite audit store |
+| `55_watchdog.sh` | Supervised launch and restart supervisor |
+| `60_modes.sh` | One handler per operational mode |
+| `70_signal.sh` | Signal and cleanup handling |
+| `72_depcheck.sh` | Dependency checker |
+| `74_help.sh` | Per-mode help text |
+| `76_compat.sh` | Portability shims |
+| `80_menu.sh` | Interactive menu system |
+| `90_main.sh` | Argument pre-parse and mode dispatch |
+
+As of v2.5.1 the assembled script is roughly 5,700 lines across 18 modules (114 functions).
+
+---
+
+## Logging Functions
+
+A single writer, `_log_write`, backs the severity helpers. It applies the level
+threshold and renders each line in the active format.
+
+### _log_write
+
+```bash
+_log_write <LEVEL> <message> [component]
+# Writes one entry to the master log (and, for warnings and above, the console).
+# Suppressed when rank(LEVEL) < rank(LOG_LEVEL). --verbose forces the DEBUG
+# threshold. Honors LOG_FORMAT (text|json).
+```
+
+### _log_level_rank
+
+```bash
+_log_level_rank <LEVEL>
+# Output: numeric rank for DEBUG(10) < INFO(20) < WARNING(30) < ERROR(40) <
+#         CRITICAL(50). Used to compare a message level against LOG_LEVEL.
+```
+
+### _json_escape
+
+```bash
+_json_escape <string>
+# Output: the input with backslash and double-quote escaped (backslash first),
+#         for safe embedding in a JSON log line when LOG_FORMAT=json.
+```
+
+### Severity helpers
+
+```bash
+log_debug | log_info | log_success | log_warning | log_error | log_critical
+#   <message> [component]
+# Thin wrappers over _log_write at the named level. log_session records a
+# session lifecycle event.
+```
+
+`LOG_LEVEL` (default INFO) and `LOG_FORMAT` (default text) are set from the CLI
+(`--log-level`, `--log-format`), from `SOCAT_MANAGER_LOG_LEVEL` /
+`SOCAT_MANAGER_LOG_FORMAT`, or forced to DEBUG by `-v`/`--verbose`. All three are
+parsed in the global pre-parse (see Argument Pre-Parse) so they apply before,
+after, or without a mode, and are exported for the watchdog re-exec.
 
 ---
 
@@ -71,8 +131,15 @@ validate_protocol <proto>
 
 ```bash
 validate_socat_opts <opts>
-# Whitelist: [a-zA-Z0-9=,.:/_-]
-# Returns: 0 if safe, 1 if contains forbidden characters
+# Two-pass validation of a comma-separated --socat-opts value:
+#   Pass 1 - character whitelist: [a-zA-Z0-9=,.:/_-] only (rejects shell
+#            metacharacters, whitespace, and redirection).
+#   Pass 2 - keyword allowlist: each comma-separated token must be a known
+#            bare flag (reuseaddr, fork, keepalive, ...) or a known key=value
+#            option matched on its key (bind=, mode=, cert=, verify=, ...).
+#            Underscores in keys are normalized to hyphens. Anything not on the
+#            allowlist (notably exec, system, and shell) is rejected.
+# Returns: 0 if safe, 1 if a forbidden character or unlisted keyword is present
 ```
 
 ### validate_session_name
@@ -99,6 +166,44 @@ validate_session_id <sid>
 # Accepts: exactly 8 lowercase hex characters
 # Returns: 0 if valid, 1 if invalid
 # Output: none
+```
+
+### validate_source_range
+
+```bash
+validate_source_range <cidr>
+# Input: an IPv4 or IPv6 CIDR for the --allow source filter (e.g. 10.0.0.0/24)
+# Validates structure, masks host bits, and normalizes to canonical form
+# Returns: 0 if valid, 1 if invalid
+# Output: normalized network/prefix (host bits cleared)
+```
+
+### _expand_ipv6
+
+```bash
+_expand_ipv6 <ipv6>
+# Expands a validated IPv6 address to eight colon-separated groups, resolving
+# any "::" compression. Used by validate_source_range to mask host bits.
+# Output: fully expanded address
+```
+
+### validate_tcpwrap_name
+
+```bash
+validate_tcpwrap_name <name>
+# Input: the daemon name used for the socat tcpwrap option (--tcpwrap)
+# Whitelist: [a-zA-Z0-9._-], non-empty
+# Returns: 0 if valid, 1 if invalid
+```
+
+### build_filter_opts
+
+```bash
+build_filter_opts <source_range> <tcpwrap_name>
+# Assembles the socat address suffix for access control from a validated
+# --allow range and/or --tcpwrap name (range=...,tcpwrap=...). Either may be
+# empty; the result is empty when neither filter is requested.
+# Output: comma-prefixed option fragment (or empty string)
 ```
 
 ---
@@ -200,7 +305,7 @@ Each builder constructs a socat command string. They do NOT execute it.
 ```bash
 build_socat_listen_cmd <proto> <port> <logfile> [socat_opts] [capture]
 # Output: complete socat command string
-# Example output: "socat -v TCP4-LISTEN:8080,reuseaddr,fork OPEN:/tmp/log.txt,creat,append"
+# Example output: "socat -v -x TCP4-LISTEN:8080,reuseaddr,fork OPEN:/tmp/log.txt,creat,append"
 ```
 
 ### build_socat_forward_cmd
@@ -226,7 +331,7 @@ build_socat_redirect_cmd <proto> <lport> <rhost> <rport> [capture]
 
 ### Capture Flag
 
-When `capture` is `"true"`, the builder prepends `-v` to the socat command. This enables socat's verbose mode which produces bidirectional hex dump output on stderr.
+When `capture` is `"true"`, the builder prepends `-v -x` to the socat command. `-v` enables socat's verbose data transfer trace and `-x` renders that trace as hex plus printable ASCII, so binary protocols are human-readable in the capture log. The output is a text trace on stderr (redirected to the capture log), not a pcap file; use `tcpdump`/`tshark` separately if a pcap is required.
 
 ---
 
@@ -274,6 +379,75 @@ check_port_freed <port> <proto> [max_retries]
 # Returns: 0 if port is freed, 1 if still in use after all retries
 # Calls check_port_available in a retry loop
 ```
+
+### Supervised launch and dispatch
+
+```bash
+_launch_session <...launch args...>
+# The launch entry point used by mode handlers. Dispatches to
+# launch_socat_session (direct) or launch_supervised_session (when --watchdog
+# is requested). Both set LAUNCH_SID.
+
+launch_supervised_session <...launch args...>
+# Starts a detached supervisor (setsid, re-exec) that relaunches the socat
+# session if it exits unexpectedly, refreshing the recorded PID/PGID on each
+# restart. Returns the session ID via LAUNCH_SID.
+```
+
+---
+
+## Certificate Functions
+
+### generate_self_signed_cert
+
+```bash
+generate_self_signed_cert <cn> <cert_out> <key_out> [key_type]
+# Generates a self-signed X.509 certificate and unencrypted key with openssl:
+#   - SHA-256, 365-day validity
+#   - subjectAltName built from the CN plus localhost and 127.0.0.1
+#   - key_type: rsa (2048, default) or ec (prime256v1)
+# Writes the certificate 644 and the key 600 under certs/.
+# Returns: 0 on success, 1 if openssl is missing or generation fails
+```
+
+Used by tunnel mode when no `--cert`/`--key` pair is supplied. See the
+[[Configuration Reference]] and the repository `certs/README.md` for the storage
+convention and a manual generation command.
+
+---
+
+## Audit Functions
+
+The audit store is optional. When `sqlite3` is available and auditing is not
+disabled, session lifecycle events are recorded to a SQLite database and are
+viewable with the `audit` command.
+
+| Function | Purpose |
+|----------|---------|
+| `_audit_available` | True when `sqlite3` is on PATH |
+| `_audit_enabled` | True when available and `SOCAT_MANAGER_AUDIT` is not false-like |
+| `_audit_redaction_enabled` | True when `SOCAT_MANAGER_AUDIT_REDACT` is set, redacting remote hosts |
+| `_audit_retention_days` | Resolves `SOCAT_MANAGER_AUDIT_RETENTION_DAYS` (0 = keep all) |
+| `_audit_db_path` | Resolves `SOCAT_MANAGER_AUDIT_DB` or the default `audit/audit.db` |
+| `_audit_sql_text` / `_audit_sql_int` | Escape a text or integer value for safe SQL literals |
+| `_audit_init` | Creates the schema and applies retention pruning |
+| `_audit_record_event` | Inserts one lifecycle event (launch, stop, ...) |
+
+All text values are single-quote escaped through `_audit_sql_text`, so operator
+input cannot break out of the SQL literal.
+
+---
+
+## Argument Pre-Parse
+
+`main()` runs a global pre-parse before dispatching to a mode. It recognizes the
+global options `--log-format <text|json>`, `--log-level <LEVEL>`, and
+`-v`/`--verbose` anywhere in the argument list (before the mode, after it, or on
+their own), applies them, exports the resolved logging environment for the
+watchdog re-exec, and passes the remaining arguments through to the mode. Because
+verbose and the log options are consumed here, every documented global option is
+recognized regardless of position; a bare `-v` with no mode opens the interactive
+menu in verbose mode.
 
 ---
 

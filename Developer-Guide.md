@@ -2,17 +2,19 @@
 
 Internal API reference for developers who want to understand, modify, or extend the script. This page documents the function signatures, return codes, and calling conventions.
 
+> Looking for how to set up a dev environment, build the single-file script from `lib/`, and run the tests? See the **Development Guide**. This page is the function-level API reference.
+
 ## Function Categories
 
 The script is organized into these function groups (in order of appearance):
 
-1. **Utility** — logging, colors, formatting
-2. **Validation** — input sanitization and normalization
-3. **Session Management** — register, read, find, cleanup
-4. **Command Builders** — construct socat command strings
-5. **Launch Infrastructure** — launch sessions, watchdog
-6. **Mode Handlers** — one per operational mode
-7. **Help** — per-mode help text
+1. **Utility** - logging, colors, formatting
+2. **Validation** - input sanitization and normalization
+3. **Session Management** - register, read, find, cleanup
+4. **Command Builders** - construct socat command strings
+5. **Launch Infrastructure** - launch sessions, watchdog
+6. **Mode Handlers** - one per operational mode
+7. **Help** - per-mode help text
 
 ---
 
@@ -127,7 +129,7 @@ session_register <sid> <name> <pid> <pgid> <mode> <proto> <port> <socat_cmd> [rh
 ```bash
 session_unregister <sid>
 # Removes: sessions/<sid>.session, sessions/<sid>.stop, sessions/<sid>.launching
-# Returns: 0 (idempotent — no error if files don't exist)
+# Returns: 0 (idempotent - no error if files don't exist)
 ```
 
 ### session_read_field
@@ -247,7 +249,7 @@ This is the core launch function. It:
 5. Registers the session with all metadata
 6. Sets `LAUNCH_SID` for the caller
 
-**Important:** Do NOT call this inside `$()` — it launches background processes. Use the `LAUNCH_SID` global variable instead.
+**Important:** Do NOT call this inside `$()` - it launches background processes. Use the `LAUNCH_SID` global variable instead.
 
 ### get_alt_protocol
 
@@ -343,9 +345,9 @@ and validate input, then call `main()` with the constructed argument array.
 
 | Function | Purpose |
 |----------|--------|
-| `interactive_menu` | Root menu loop — displays options, dispatches to submenus |
+| `interactive_menu` | Root menu loop - displays options, dispatches to submenus |
 | `_menu_listen`, `_menu_batch`, etc. | Per-mode submenus with guided input |
-| `_menu_prompt` | Core input function — returns user input or `_MENU_CANCEL` on `q`/`quit`/`cancel`/`back` |
+| `_menu_prompt` | Core input function - returns user input or `_MENU_CANCEL` on `q`/`quit`/`cancel`/`back` |
 | `_menu_prompt_port` | Port input with validation loop |
 | `_menu_prompt_host` | Hostname input with validation loop |
 | `_menu_prompt_protocol` | Protocol selection menu |

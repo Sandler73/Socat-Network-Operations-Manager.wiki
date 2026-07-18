@@ -50,7 +50,7 @@ It should work under WSL2 with Ubuntu or Debian, since WSL2 provides a full Linu
 
 ### What's the difference between `make install` and running directly?
 
-`make install` copies the script to `/opt/tools/socat-manager` and creates a `socat-manager` wrapper in `/usr/local/bin`. Running directly means you `cd` to the project directory and run `./socat_manager.sh`. Both work identically — `make install` is more convenient for system-wide use.
+`make install` copies the script to `/opt/tools/socat-manager` and creates a `socat-manager` wrapper in `/usr/local/bin`. Running directly means you `cd` to the project directory and run `./socat_manager.sh`. Both work identically - `make install` is more convenient for system-wide use.
 
 ### How do I uninstall?
 
@@ -144,11 +144,11 @@ socat-manager status --cleanup
 
 ### I get "Unknown option" for a flag that should work
 
-Check your version: `socat-manager --version`. Some flags (`--capture` on listen, `--proto` on tunnel) were added in v2.3.0.
+Check your version: `socat-manager --version`, and make sure you are on the latest release. Flags such as `--capture` on listen and `--proto` on tunnel require a recent version.
 
 ### Stopping a TCP session killed my UDP session
 
-Update to v2.2.0+. Protocol-scoped stop was introduced in v2.2.0.
+Update to the latest version. Protocol-scoped stop (stopping a TCP session leaves a same-port UDP session running) is standard in current versions.
 
 See **[[Troubleshooting Guide]]** for more detailed solutions.
 

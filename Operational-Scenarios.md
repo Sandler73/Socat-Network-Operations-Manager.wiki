@@ -4,7 +4,7 @@ Real-world playbooks for common network operations tasks. Each scenario includes
 
 ---
 
-## Scenario 1: Penetration Testing — Port Relay
+## Scenario 1: Penetration Testing - Port Relay
 
 **Objective:** Relay traffic from a compromised host to an internal target that isn't directly reachable from your attacking machine.
 
@@ -48,7 +48,7 @@ cat > conf/honeypot.conf << 'EOF'
 139
 443
 445
-3306
+3319
 3389
 5432
 8080
@@ -105,7 +105,7 @@ socat-manager tunnel --port 5432 --rhost db.internal --rport 5432 \
 
 ---
 
-## Scenario 4: Lab Network — Multi-Service Port Forwarding
+## Scenario 4: Lab Network - Multi-Service Port Forwarding
 
 **Objective:** Set up a lab environment where multiple services on different VMs are accessible from a single management host.
 
@@ -117,7 +117,7 @@ socat-manager forward --lport 8080 --rhost 192.168.56.101 --rport 80 --name web
 socat-manager forward --lport 2222 --rhost 192.168.56.102 --rport 22 --name ssh
 
 # Database (VM3: 192.168.56.103)
-socat-manager forward --lport 3307 --rhost 192.168.56.103 --rport 3306 --name db
+socat-manager forward --lport 3307 --rhost 192.168.56.103 --rport 3319 --name db
 
 # DNS relay (VM4: 192.168.56.104, UDP)
 socat-manager forward --lport 5353 --rhost 192.168.56.104 --rport 53 --proto udp4 --name dns
@@ -176,7 +176,7 @@ socat-manager redirect --lport 53 --rhost ns1.internal --rport 53 \
 **Objective:** Set up a relay that survives network disruptions and process crashes, running unattended for extended periods.
 
 ```bash
-# Forward with watchdog enabled — auto-restarts on crash
+# Forward with watchdog enabled - auto-restarts on crash
 socat-manager forward --lport 8080 --rhost backend.cluster --rport 80 \
     --watchdog --capture --name resilient-relay
 
@@ -225,9 +225,9 @@ ls /opt/engagements/project-alpha/socat-env/
 
 ## Tips
 
-- **Always use `--capture` in security-sensitive scenarios** — you may need the traffic log for reporting
-- **Use `--watchdog` for unattended operations** — especially on unreliable networks
-- **Use `--name` for clarity** when running multiple sessions — makes `status` and `stop` output human-readable
+- **Always use `--capture` in security-sensitive scenarios** - you may need the traffic log for reporting
+- **Use `--watchdog` for unattended operations** - especially on unreliable networks
+- **Use `--name` for clarity** when running multiple sessions - makes `status` and `stop` output human-readable
 - **Use virtual environments** to keep engagement data isolated
 - **Clean up with `socat-manager stop --all`** at the end of every engagement
-- **Root/sudo is required for ports below 1024** — run the management command with appropriate privileges
+- **Root/sudo is required for ports below 1024** - run the management command with appropriate privileges

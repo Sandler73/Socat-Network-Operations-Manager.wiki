@@ -47,8 +47,8 @@ chmod +x socat_manager.sh
 ### Option C: From Release Tarball
 
 ```bash
-curl -fsSL https://github.com/Sandler73/Socat-Network-Operations-Manager/releases/latest/download/socat-manager-v2.3.0.tar.gz | tar xz
-cd socat-manager-v2.3.0
+curl -fsSL https://github.com/Sandler73/Socat-Network-Operations-Manager/releases/latest/download/socat-manager.tar.gz | tar xz
+cd socat-manager
 sudo make install
 ```
 
@@ -86,7 +86,7 @@ socat-manager stop --all
 
 ## Mode Examples
 
-### Listen — Single TCP/UDP Listener
+### Listen - Single TCP/UDP Listener
 
 ```bash
 socat-manager listen --port 8080
@@ -94,7 +94,7 @@ socat-manager listen --port 5353 --proto udp4
 socat-manager listen --port 8080 --dual-stack --capture
 ```
 
-### Batch — Multiple Listeners at Once
+### Batch - Multiple Listeners at Once
 
 ```bash
 socat-manager batch --ports 8080,8081,8082
@@ -102,21 +102,21 @@ socat-manager batch --range 9000-9010
 socat-manager batch --file conf/ports.conf
 ```
 
-### Forward — Relay Traffic to a Remote Host
+### Forward - Relay Traffic to a Remote Host
 
 ```bash
 socat-manager forward --lport 8080 --rhost 10.0.0.5 --rport 80
 socat-manager forward --lport 53 --rhost 10.0.0.1 --rport 53 --proto udp4
 ```
 
-### Tunnel — TLS-Encrypted Tunnel
+### Tunnel - TLS-Encrypted Tunnel
 
 ```bash
 socat-manager tunnel --port 4443 --rhost 10.0.0.5 --rport 22
-socat-manager tunnel --port 8443 --rhost db.internal --rport 3306 --capture
+socat-manager tunnel --port 8443 --rhost db.internal --rport 3319 --capture
 ```
 
-### Redirect — Transparent Port Redirection
+### Redirect - Transparent Port Redirection
 
 ```bash
 socat-manager redirect --lport 80 --rhost 192.168.1.10 --rport 8080
@@ -135,6 +135,6 @@ socat-manager stop --all
 
 ## What's Next
 
-- **[[Usage Guide]]** — Complete reference for all modes and flags
-- **[[Configuration Reference]]** — Every option in one place
-- **[[Operational Scenarios]]** — Real-world use case playbooks
+- **[[Usage Guide]]** - Complete reference for all modes and flags
+- **[[Configuration Reference]]** - Every option in one place
+- **[[Operational Scenarios]]** - Real-world use case playbooks

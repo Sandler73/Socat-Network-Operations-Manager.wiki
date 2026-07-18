@@ -110,12 +110,30 @@ bats tests/integration/lifecycle.bats --filter "non-blocking"
 bats --recursive tests/ --filter "validate_port"
 ```
 
+### Continuous Integration
+
+CI (the "Test & Lint" workflow) does not invoke `bats` on a whole directory in one
+process. A single directory run is fragile: an advisory `bats` warning makes the
+process exit non-zero, and a multi-file run can let one file's hiccup sink the
+rest, so the whole step fails at once. Instead, both the native and per-distro
+jobs call `tests/run-suite.sh <dir>`, which runs each `*.bats` file in its own
+`bats` process and aggregates the results. It fails only when a real `not ok`
+line appears, treats a non-zero exit with no failing assertion as a non-fatal
+warning, writes a combined TAP file for the artifact upload, and prints a
+per-file and overall summary. To reproduce the CI run locally:
+
+```bash
+bash tests/run-suite.sh tests/unit
+bash tests/run-suite.sh tests/integration
+```
+
 ## Test Architecture
 
 ### Directory Layout
 
 ```
 tests/
+├── run-suite.sh            # Per-file suite runner (used by CI)
 ├── helpers/
 │   └── test_helper.bash    # Shared setup/teardown
 ├── harness/

@@ -67,7 +67,7 @@ Traffic capture requires the `--capture` flag:
 socat-manager listen --port 8080 --capture
 ```
 
-Without `--capture`, socat runs without the `-v` verbose flag and no traffic hex dump is produced.
+Without `--capture`, socat runs without the `-v -x` trace flags and no traffic dump is produced.
 
 ### Capture Log Location
 
@@ -155,7 +155,8 @@ This is the cross-protocol kill bug present in older versions. Update to the lat
 
 ```bash
 socat-manager --version
-# Should be 2.2.0 or later
+# The protocol-scoped stop fix landed in v2.2.0; the current release is v2.5.1.
+# If you see a version older than 2.2.0, update.
 ```
 
 ---
@@ -226,6 +227,67 @@ du -sh logs/
 tar czf logs-archive-$(date +%Y%m%d).tar.gz logs/
 rm logs/capture-*.log  # Only capture logs, keep session/master logs
 ```
+
+### Expected Log Lines Are Missing
+
+The master log and console honor a severity threshold set by `--log-level`
+(default `INFO`). If informational or debug lines are absent, the level may be
+raised. Lower it to see more:
+
+```bash
+# Show everything, including DEBUG
+socat-manager --log-level DEBUG listen --port 8080
+# Or force DEBUG with verbose (works before, after, or without the mode)
+socat-manager -v listen --port 8080
+```
+
+`WARNING`, `ERROR`, and `CRITICAL` are always shown at the default level; only
+`DEBUG` and `INFO` are suppressed when the level is raised above them.
+
+### Log Lines Are JSON Instead of Text (or Vice Versa)
+
+The format is controlled by `--log-format text|json` (or
+`SOCAT_MANAGER_LOG_FORMAT`). If a log-shipping pipeline expects one and sees the
+other, set it explicitly:
+
+```bash
+socat-manager --log-format json listen --port 8080   # NDJSON, one object per line
+socat-manager --log-format text listen --port 8080   # default structured text
+```
+
+### Capture Log Is Hard to Read
+
+Capture uses socat's `-v -x`, which writes a hex plus printable-ASCII trace, not
+a pcap file. View it with `cat`/`less`; if you need a pcap for Wireshark, run
+`tcpdump` alongside the listener instead.
+
+---
+
+## Audit Issues
+
+### `audit` Command Reports Auditing Is Unavailable
+
+The audit store requires `sqlite3`. Install it, or leave auditing off:
+
+```bash
+command -v sqlite3 || echo "sqlite3 not installed"
+# Debian/Ubuntu: sudo apt-get install -y sqlite3
+# RHEL/Rocky/Alma: sudo dnf install -y sqlite
+# Arch: sudo pacman -S sqlite
+```
+
+### Auditing Is Installed but No Events Are Recorded
+
+Confirm it is not disabled by the environment, and check the database path:
+
+```bash
+echo "${SOCAT_MANAGER_AUDIT:-unset}"      # a false-like value disables auditing
+echo "${SOCAT_MANAGER_AUDIT_DB:-default}" # defaults to audit/audit.db under the base dir
+socat-manager audit --limit 20            # list recent events
+```
+
+Remote hosts appear redacted when `SOCAT_MANAGER_AUDIT_REDACT` is set; that is
+expected, not a fault.
 
 ---
 
